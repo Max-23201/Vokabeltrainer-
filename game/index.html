@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d1020">
+<title>Palm Harbor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --accent: #ff4fa3; --gold: #ffd23c; --ui: rgba(10, 12, 20, .55); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1020; color: #fff; font-family: Inter, system-ui, sans-serif; touch-action: none; overscroll-behavior: none; }
+  #game, #game canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hidden { display: none !important; }
+
+  /* ---------- menu ---------- */
+  #menu { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; overflow: auto;
+    background: radial-gradient(120% 90% at 70% 85%, #ff9d5c 0%, #e2557a 30%, #5b2a7a 60%, #121433 100%); }
+  #menu::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.06) 0 2px, transparent 2px 5px); pointer-events: none; }
+  .mwrap { position: relative; z-index: 1; width: min(900px, 94vw); padding: 18px; text-align: center; }
+  .logo { font-family: Oswald, Impact, sans-serif; font-weight: 700; letter-spacing: .06em; line-height: .9; font-size: clamp(46px, 11vw, 118px);
+    background: linear-gradient(180deg, #fff6d6 0%, #ffd23c 40%, #ff7a59 75%, #ff4fa3 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 0 rgba(30, 10, 50, .55)); }
+  .sub { font-weight: 600; letter-spacing: .35em; text-transform: uppercase; font-size: clamp(10px, 2vw, 14px); opacity: .9; margin: 8px 0 18px; }
+  .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .char { width: 170px; padding: 12px; border-radius: 16px; background: rgba(15, 10, 35, .5); border: 2px solid rgba(255,255,255,.15); cursor: pointer; transition: .15s; }
+  .char.sel { border-color: var(--gold); background: rgba(255, 210, 60, .15); transform: translateY(-2px); }
+  .char .av { height: 70px; border-radius: 10px; margin-bottom: 8px; display: flex; align-items: flex-end; justify-content: center; font-size: 46px; }
+  .char b { font-family: Oswald, sans-serif; font-size: 20px; letter-spacing: .05em; }
+  .char small { display: block; opacity: .75; font-size: 11px; margin-top: 2px; }
+  .qrow { display: flex; gap: 6px; justify-content: center; margin: 8px 0 16px; }
+  .qbtn { padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); font-weight: 600; font-size: 13px; cursor: pointer; }
+  .qbtn.sel { background: #fff; color: #222; }
+  #play { font-family: Oswald, sans-serif; font-size: 26px; letter-spacing: .12em; padding: 12px 46px; border-radius: 999px; border: 0; cursor: pointer;
+    background: linear-gradient(90deg, var(--gold), #ff7a59, var(--accent)); color: #1a0d24; font-weight: 700; box-shadow: 0 8px 30px rgba(255, 79, 163, .45); }
+  .hint { font-size: 11px; opacity: .75; margin-top: 14px; line-height: 1.5; }
+  #loading { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; flex-direction: column; background: #0d1020; font-family: Oswald, sans-serif; letter-spacing: .2em; }
+  #loading .spin { width: 46px; height: 46px; border-radius: 50%; border: 4px solid rgba(255,255,255,.15); border-top-color: var(--gold); animation: sp 1s linear infinite; margin-bottom: 14px; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  #hud > * { pointer-events: none; }
+  #mmWrap { position: absolute; left: max(12px, env(safe-area-inset-left)); top: 12px; width: 150px; pointer-events: auto; transition: width .2s; }
+  #mmWrap.big { width: min(56vh, 380px); }
+  #minimap { width: 100%; aspect-ratio: 1.25; display: block; border-radius: 12px; border: 2px solid rgba(0,0,0,.55); box-shadow: 0 4px 16px rgba(0,0,0,.35); background: #4a7fa6; pointer-events: auto; }
+  .bars { display: flex; gap: 3px; margin-top: 4px; }
+  .bar { flex: 1; height: 6px; background: rgba(0,0,0,.55); border-radius: 3px; overflow: hidden; }
+  #hpFill { height: 100%; width: 100%; background: #5fd068; transition: width .2s; }
+  #armor { height: 100%; width: 0%; background: #5aa9ff; }
+  #zone { font-family: Oswald, sans-serif; font-size: 13px; letter-spacing: .06em; margin-top: 4px; text-shadow: 0 2px 4px #000; }
+  #topR { position: absolute; right: max(14px, env(safe-area-inset-right)); top: 10px; text-align: right; }
+  #money { font-family: Oswald, sans-serif; font-weight: 700; font-size: 30px; color: #7ff08c; text-shadow: 2px 2px 0 #0a2a10, 0 0 8px rgba(0,0,0,.6); letter-spacing: .02em; }
+  #stars { font-size: 22px; letter-spacing: 2px; color: rgba(255,255,255,.25); text-shadow: 0 2px 3px #000; }
+  #stars .on { color: #fff; }
+  #stars .fl { animation: fl .4s steps(2) infinite; }
+  @keyframes fl { 50% { color: #ff4040; } }
+  #clock { font-family: Oswald, sans-serif; font-size: 16px; opacity: .9; text-shadow: 0 2px 3px #000; }
+  #pauseBtn { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 38px; height: 38px; border-radius: 50%; background: var(--ui); border: 1px solid rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 15px; pointer-events: auto; cursor: pointer; }
+  #mission { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); background: var(--ui); padding: 6px 14px; border-radius: 10px; font-size: 13px; text-align: center; max-width: 60vw; display: none; border-left: 3px solid var(--gold); }
+  #mission b { font-family: Oswald, sans-serif; color: var(--gold); letter-spacing: .06em; font-size: 15px; }
+  #msg { position: absolute; left: 50%; bottom: 26%; transform: translateX(-50%); background: var(--ui); padding: 8px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .3s; text-align: center; max-width: 80vw; }
+  #big { position: absolute; left: 0; right: 0; top: 26%; text-align: center; opacity: 0; transition: opacity .5s; }
+  #big .bt { font-family: Oswald, sans-serif; font-weight: 700; font-size: clamp(34px, 8vw, 72px); letter-spacing: .08em; color: var(--gold); text-shadow: 3px 3px 0 #2a1030, 0 0 20px rgba(0,0,0,.5); }
+  #big .bt.title { background: linear-gradient(180deg, #fff6d6, #ffd23c 45%, #ff7a59 75%, #ff4fa3); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(3px 4px 0 rgba(30,10,50,.6)); }
+  #big .bt.good { color: #7ff08c; }
+  #big .bt.bad { color: #ff5a5a; }
+  #big .bs { font-size: 15px; font-weight: 600; text-shadow: 0 2px 4px #000; margin-top: 2px; }
+  #speedo { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); text-align: center; display: none; font-family: Oswald, sans-serif; text-shadow: 0 2px 5px #000; }
+  #speedVal { font-size: 40px; font-weight: 700; line-height: 1; }
+  #speedo small { font-size: 12px; opacity: .8; letter-spacing: .1em; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity .8s; pointer-events: none; z-index: 20; }
+
+  /* ---------- touch controls ---------- */
+  #joyBase { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.3); display: none; z-index: 12; pointer-events: none; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.45); transform: translate(-50%,-50%); }
+  #joyHint { position: absolute; left: 7%; bottom: 13%; width: 110px; height: 110px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.18); pointer-events: none; }
+  body.desktop #joyHint { display: none; }
+  .btns { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); width: 250px; height: 190px; pointer-events: none; }
+  .b { position: absolute; pointer-events: auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-align: center;
+    background: rgba(12, 14, 24, .5); border: 2px solid rgba(255,255,255,.35); color: #fff; font-family: Oswald, sans-serif; font-size: 13px; letter-spacing: .05em; touch-action: none; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  .b.on { background: rgba(255,255,255,.4); transform: scale(.95); }
+  #btnAction { right: 0; top: -54px; width: auto; height: 40px; padding: 0 16px; border-radius: 999px; background: rgba(255, 210, 60, .85); color: #1a1405; border-color: #fff; font-weight: 700; display: none; }
+  .m-foot, .m-car, .m-heli { display: none; }
+  body[data-mode="foot"] .m-foot, body[data-mode="car"] .m-car, body[data-mode="heli"] .m-heli { display: flex; }
+  #bGas { right: 0; bottom: 0; width: 92px; height: 92px; font-size: 16px; border-color: #7ff08c; }
+  #bBrake { right: 104px; bottom: 0; width: 72px; height: 72px; border-color: #ff7a7a; }
+  #bHand { right: 30px; bottom: 104px; width: 62px; height: 62px; font-size: 11px; }
+  #bHorn { right: 184px; bottom: 6px; width: 50px; height: 50px; font-size: 18px; }
+  #bRadio { right: 100px; bottom: 92px; width: 50px; height: 50px; font-size: 18px; }
+  #bJump { right: 0; bottom: 0; width: 82px; height: 82px; }
+  #bSprint { right: 96px; bottom: 8px; width: 70px; height: 70px; }
+  #bRadio2 { right: 20px; bottom: 96px; width: 50px; height: 50px; font-size: 18px; }
+  #bUp { right: 0; bottom: 76px; width: 72px; height: 72px; font-size: 22px; }
+  #bDown { right: 0; bottom: 0; width: 66px; height: 66px; font-size: 22px; }
+  body.desktop .btns .b:not(#btnAction) { opacity: .0; pointer-events: none; }
+
+  #pause { position: fixed; inset: 0; z-index: 40; background: rgba(8, 8, 18, .78); display: flex; align-items: center; justify-content: center; }
+  .pbox { background: rgba(30, 20, 50, .9); padding: 22px 26px; border-radius: 18px; max-width: 520px; width: 92vw; border: 1px solid rgba(255,255,255,.15); }
+  .pbox h2 { font-family: Oswald, sans-serif; margin: 0 0 10px; color: var(--gold); letter-spacing: .1em; }
+  .pbox table { width: 100%; font-size: 13px; border-collapse: collapse; }
+  .pbox td { padding: 4px 6px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  .pbox td:first-child { opacity: .7; white-space: nowrap; }
+  #resume { margin-top: 14px; font-family: Oswald, sans-serif; font-size: 18px; letter-spacing: .1em; padding: 8px 28px; border-radius: 999px; border: 0; background: var(--gold); color: #1a1405; cursor: pointer; }
+  #rotate { display: none; }
+  @media (orientation: portrait) and (pointer: coarse) {
+    #rotate { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #0d1020; font-family: Oswald, sans-serif; letter-spacing: .1em; text-align: center; padding: 30px; }
+    #rotate .ph { font-size: 60px; animation: rot 2s ease-in-out infinite; }
+    @keyframes rot { 50% { transform: rotate(-90deg); } }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body data-mode="foot">
+<div id="game"></div>
+
+<div id="menu">
+  <div class="mwrap">
+    <div class="logo">PALM HARBOR</div>
+    <div class="sub">Open World · Sonne · Küste</div>
+    <div class="row">
+      <div class="char sel" data-i="0"><div class="av" style="background:linear-gradient(#2f6f9a,#cdbb94)">🕶️</div><b>RICO</b><small>Fahrer mit Hang zum Risiko</small></div>
+      <div class="char" data-i="1"><div class="av" style="background:linear-gradient(#e07a3a,#2a3b5c)">🌴</div><b>NIA</b><small>Kennt jede Abkürzung der Stadt</small></div>
+    </div>
+    <div class="qrow">
+      <div class="qbtn" data-q="low">Niedrig</div>
+      <div class="qbtn" data-q="mid">Mittel</div>
+      <div class="qbtn" data-q="high">Hoch</div>
+    </div>
+    <button id="play">SPIELEN</button>
+    <div class="hint">Am besten im Querformat spielen · Ton an für Motor, Sirenen &amp; Radio<br>Handy: links ziehen = bewegen · rechts wischen = Kamera</div>
+  </div>
+</div>
+<div id="loading" class="hidden"><div class="spin"></div>STADT WIRD GEBAUT…</div>
+
+<div id="hud" class="hidden">
+  <div id="mmWrap" class="ui">
+    <canvas id="minimap"></canvas>
+    <div class="bars"><div class="bar"><div id="hpFill"></div></div><div class="bar"><div id="armor"></div></div></div>
+    <div id="zone"></div>
+  </div>
+  <div id="topR"><div id="money">$0</div><div id="stars"></div><div id="clock">17:00</div></div>
+  <div id="pauseBtn" class="ui">❚❚</div>
+  <div id="mission"></div>
+  <div id="msg"></div>
+  <div id="big"></div>
+  <div id="speedo"><div id="speedVal">0</div><small>KM/H</small></div>
+  <div id="joyHint"></div>
+  <div class="btns">
+    <div class="b" id="btnAction" data-btn="action">EINSTEIGEN</div>
+    <div class="b m-foot" id="bJump" data-btn="jump">SPRUNG</div>
+    <div class="b m-foot" id="bSprint" data-btn="sprint">RENNEN</div>
+    <div class="b m-foot" id="bRadio2" data-btn="radio">♪</div>
+    <div class="b m-car" id="bGas" data-btn="gas">GAS</div>
+    <div class="b m-car" id="bBrake" data-btn="brake">BREMSE</div>
+    <div class="b m-car" id="bHand" data-btn="handbrake">HAND-<br>BREMSE</div>
+    <div class="b m-car" id="bHorn" data-btn="horn">📯</div>
+    <div class="b m-car" id="bRadio" data-btn="radio">♪</div>
+    <div class="b m-heli" id="bUp" data-btn="up">▲</div>
+    <div class="b m-heli" id="bDown" data-btn="down">▼</div>
+  </div>
+</div>
+<div id="joyBase"><div id="joyKnob"></div></div>
+<div id="fade"></div>
+
+<div id="pause" class="hidden">
+  <div class="pbox">
+    <h2>PAUSE</h2>
+    <table>
+      <tr><td>Laufen / Lenken</td><td>Linke Bildschirmhälfte ziehen · WASD</td></tr>
+      <tr><td>Kamera</td><td>Rechts wischen · Maus ziehen</td></tr>
+      <tr><td>Einsteigen</td><td>Gelbe Taste · F</td></tr>
+      <tr><td>Gas / Bremse</td><td>Tasten rechts · W / S</td></tr>
+      <tr><td>Handbremse / Sprung</td><td>Leertaste</td></tr>
+      <tr><td>Helikopter</td><td>▲ ▼ · Leertaste / C</td></tr>
+      <tr><td>Radio · Hupe</td><td>♪ · R / H</td></tr>
+      <tr><td>Karte vergrößern</td><td>Auf Minimap tippen</td></tr>
+    </table>
+    <button id="resume">WEITER</button>
+  </div>
+</div>
+<div id="rotate"><div class="ph">📱</div><p>Bitte das Gerät ins Querformat drehen</p></div>
+<script>
+  if (!matchMedia('(pointer: coarse)').matches) document.body.classList.add('desktop');
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
