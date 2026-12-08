@@ -335,7 +335,11 @@ input[type=range]{padding:0;border:0;background:none;min-height:44px;accent-colo
   <div class="dh"><h2 id="dT">Einstellungen</h2><button type="button" class="x" id="dX" aria-label="Schließen">×</button></div>
   <div class="vrow"><label class="lab" for="vol">Lautstärke</label><span id="volV">60 %</span></div>
   <input type="range" id="vol" min="0" max="100" step="5" value="60">
-  <p class="note">Ganz links ist der Ton aus. Beim Loslassen hörst du eine kurze Probe.</p>
+  <p class="note">Gilt für Musik und Effekte. Ganz links ist alles aus.</p>
+  <div class="swrow">
+    <div><span class="lab" id="muL">Hintergrundmusik</span><p class="note">Weihnachtsmodus: Instrumental-Weihnachtslieder. Sonst: Quiz-Beat.</p></div>
+    <button type="button" class="sw" id="mu" role="switch" aria-checked="true" aria-labelledby="muL"></button>
+  </div>
   <div class="swrow">
     <div><span class="lab" id="xmL">Weihnachtsmodus</span><p class="note">Tannengrünes Design mit Schnee, Lichterkette, Weihnachtsmann und Schneemännern.</p></div>
     <button type="button" class="sw" id="xm" role="switch" aria-checked="true" aria-labelledby="xmL"></button>
@@ -463,25 +467,70 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const USED="wa8k-used";
 
-let st={screen:"setup",cands:[{solo:true,a:"Mia",b:""},{solo:false,a:"Jonas",b:"Elif"},{solo:true,a:"Noah",b:""}],n:10,t:30,p:"up",vol:60,xmas:true,deck:[],qi:0,phase:"ask",left:30,paused:false,marks:[],scores:[],right:[],gains:null,played:0};
+let st={screen:"setup",cands:[{solo:true,a:"Mia",b:""},{solo:false,a:"Jonas",b:"Elif"},{solo:true,a:"Noah",b:""}],n:10,t:30,p:"up",vol:60,music:true,xmas:true,deck:[],qi:0,phase:"ask",left:30,paused:false,marks:[],scores:[],right:[],gains:null,played:0};
 
 const label=i=>{const c=st.cands[i],a=(c.a||"").trim(),b=(c.b||"").trim();if(c.solo)return a||"Kandidat "+(i+1);if(!a&&!b)return "Team "+(i+1);return (a||"Partner 1")+" & "+(b||"Partner 2")};
 const val=k=>st.p==="up"?100*(k+1):100;
-const saveSetup=()=>store.set("wa8-setup",{cands:st.cands,n:st.n,t:st.t,p:st.p,vol:st.vol,xmas:st.xmas});
+const saveSetup=()=>store.set("wa8-setup",{cands:st.cands,n:st.n,t:st.t,p:st.p,vol:st.vol,music:st.music,xmas:st.xmas});
 const order=()=>st.cands.map((c,i)=>i).sort((a,b)=>st.scores[b]-st.scores[a]||st.right[b]-st.right[a]||a-b);
 const ranks=o=>{const r={};o.forEach((i,p)=>{r[i]=p&&st.scores[i]===st.scores[o[p-1]]?r[o[p-1]]:p+1});return r};
 
 /* ---------- sound ---------- */
-let ac=null,mg=null;
-const setVol=()=>{if(mg)mg.gain.value=1.4*(st.vol/100)**2};
-const initAudio=()=>{try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A){ac=new A();mg=ac.createGain();mg.connect(ac.destination);setVol()}}if(ac&&ac.state==="suspended")ac.resume()}catch(e){ac=null}};
+let ac=null,mg=null,nb=null;
+const setVol=()=>{if(mg)mg.gain.value=2.2*(st.vol/100)**1.5};
+const initAudio=()=>{try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A){ac=new A();mg=ac.createGain();const cp=ac.createDynamicsCompressor();mg.connect(cp);cp.connect(ac.destination);setVol();nb=ac.createBuffer(1,ac.sampleRate>>1,ac.sampleRate);const nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1}}if(ac&&ac.state==="suspended")ac.resume()}catch(e){ac=null}};
 const tone=(f,d,w=0,type="triangle",vol=.16)=>{if(!st.vol||!ac||!mg)return;try{const t0=ac.currentTime+w,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(mg);o.start(t0);o.stop(t0+d+.05)}catch(e){}};
 const sTick=s=>tone(s<=3?988:784,.1,0,"square",.05);
 const sChime=()=>st.xmas?[1318.5,1568,2093,2637].forEach((f,i)=>tone(f,.9,i*.07,"sine",.12)):[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.55,i*.08,"triangle",.14));
 const sBlip=()=>tone(392,.18,0,"triangle",.1);
 const sDrum=()=>{for(let i=0;i<16;i++)tone(92+i*4,.09,i*.1,"sawtooth",.035)};
 const sFan=()=>{[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.32,i*.13,"triangle",.17));[523.25,659.25,783.99,1046.5].forEach(f=>tone(f,1.4,.6,"triangle",.09))};
-document.addEventListener("pointerdown",initAudio);
+
+/* ---------- music ---------- */
+const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const hz=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return 440*2**((SEMI[m[1]]+(m[2]==="#"?1:m[2]==="b"?-1:0)+12*(+m[3]+1)-69)/12)};
+let mus=null,mTimer=0,mKind="",mSong=0;
+function voice(t,f,d,type,v){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(mus);o.start(t);o.stop(t+d+.05)}
+function bell(t,f,d,v){voice(t,f,d,"sine",v);voice(t,f*2.01,d*.55,"sine",v*.35);voice(t,f*3.98,d*.22,"sine",v*.12)}
+function noise(t,d,v,hp){const s=ac.createBufferSource();s.buffer=nb;const f=ac.createBiquadFilter();f.type="highpass";f.frequency.value=hp;const g=ac.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(f);f.connect(g);g.connect(mus);s.start(t);s.stop(t+d+.02)}
+function kick(t){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.0001,t+.18);o.connect(g);g.connect(mus);o.start(t);o.stop(t+.2)}
+const song=(t,bpm,mel,bass,bar,pick)=>{
+  const b=60/bpm;let x=0;
+  for(const e of mel.split(/\s+/)){const [n,l]=e.split(":"),L=+l;if(n!=="R")bell(t+x*b,hz(n),Math.max(.5,L*b*1.4),.16);x+=L}
+  const total=x;
+  bass.forEach((r,i)=>{const f=hz(r),t0=t+(pick+bar*i)*b;voice(t0,f,bar*b*.5,"triangle",.2);voice(t0+bar*b*.5,f*1.5,bar*b*.5,"triangle",.14)});
+  for(let k=0;k<total;k++)noise(t+k*b,.07,.05+(k%bar?0:.03),7000);
+  return total*b+.8;
+};
+const JM=["E5:1 E5:1 E5:2","E5:1 E5:1 E5:2","E5:1 G5:1 C5:1.5 D5:.5","E5:4","F5:1 F5:1 F5:1.5 F5:.5","F5:1 E5:1 E5:1 E5:.5 E5:.5","E5:1 D5:1 D5:1 E5:1"];
+const JB=JM.join(" ")+" D5:2 G5:2 "+JM.join(" ")+" D5:2 C5:2";
+const xSong=t=>{
+  mSong^=1;
+  if(!mSong)return song(t,128,JB,["C3","C3","C3","C3","F3","F3","C3","G3","C3","C3","C3","C3","F3","F3","C3","C3"],4,0);
+  return song(t,112,"G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3",["C3","F3","G3","G3","C3","F3","G3","C3"],3,1);
+};
+const QR=[110,87.31,130.81,98],QC=[["A4","C5","E5"],["F4","A4","C5"],["C5","E5","G5"],["G4","B4","D5"]],QP=[0,1,2,1,0,1,2,1,0,1,2,1,2,1,2,-1];
+function qLoop(t){
+  const s=60/126/4;
+  for(let bar=0;bar<8;bar++)for(let i=0;i<16;i++){
+    const T=t+(bar*16+i)*s,c=bar%4;
+    if(i%2===0)voice(T,QR[c]*(i===6||i===14?2:1),s*1.6,"triangle",.24);
+    const k=QP[i];if(k>=0)voice(T,hz(QC[c][k])*(bar>=4&&i%4===0?2:1),s*1.3,"square",.045);
+    if(i%4===0)kick(T);
+    if(i===4||i===12){noise(T,.14,.14,1800)}
+    if(i%2===0)noise(T,i===14?.12:.04,.05,8000);
+  }
+  return 128*s;
+}
+function musicStop(){clearTimeout(mTimer);mTimer=0;mKind="";if(mus){const m=mus;mus=null;try{m.gain.cancelScheduledValues(ac.currentTime);m.gain.setTargetAtTime(0,ac.currentTime,.06)}catch(e){}setTimeout(()=>{try{m.disconnect()}catch(e){}},500)}}
+function musicLoop(t){if(!mus)return;let d=0;try{d=st.xmas?xSong(t):qLoop(t)}catch(e){return}const nx=t+d;mTimer=setTimeout(()=>musicLoop(nx),Math.max(300,(nx-ac.currentTime-1)*1000))}
+function musicSync(){
+  if(!st.music||!st.vol||!ac){if(mus)musicStop();return}
+  const k=st.xmas?"x":"q";if(mus&&mKind===k)return;
+  musicStop();mus=ac.createGain();mus.gain.value=.55;mus.connect(mg);mKind=k;mSong=1;musicLoop(ac.currentTime+.15);
+}
+const wake=()=>{initAudio();musicSync()};
+document.addEventListener("pointerdown",wake);document.addEventListener("click",wake);
 
 /* ---------- setup ---------- */
 function renderCands(){
@@ -664,7 +713,7 @@ function confetti(){
 
 /* ---------- settings ---------- */
 const dlg=$("dlg");let resume=false;
-const syncSet=()=>{$("vol").value=st.vol;$("volV").textContent=st.vol?st.vol+" %":"Aus";$("xm").setAttribute("aria-checked",st.xmas)};
+const syncSet=()=>{$("vol").value=st.vol;$("volV").textContent=st.vol?st.vol+" %":"Aus";$("xm").setAttribute("aria-checked",st.xmas);$("mu").setAttribute("aria-checked",st.music)};
 function openSet(){
   initAudio();syncSet();
   if(st.screen==="play"&&st.phase==="ask"&&st.t&&!st.paused){st.paused=true;resume=true;renderCtrl();drawTimer()}
@@ -677,9 +726,10 @@ dlg.addEventListener("click",e=>{if(e.target!==dlg)return;const r=dlg.getBoundin
 document.addEventListener("click",e=>{if(e.target.closest("[data-set]"))openSet()});
 $("dX").addEventListener("click",closeSet);
 $("dOk").addEventListener("click",closeSet);
-$("vol").addEventListener("input",()=>{st.vol=+$("vol").value;setVol();syncSet()});
+$("vol").addEventListener("input",()=>{st.vol=+$("vol").value;setVol();syncSet();musicSync()});
 $("vol").addEventListener("change",()=>{saveSetup();sChime()});
 $("xm").addEventListener("click",()=>{st.xmas=!st.xmas;applyXmas();syncSet();saveSetup()});
+$("mu").addEventListener("click",()=>{st.music=!st.music;initAudio();musicSync();syncSet();saveSetup()});
 
 /* ---------- Christmas details ---------- */
 const sc=$("snow"),sx=sc.getContext("2d");let flakes=[],sRaf=0,sLast=0,rz=0;
@@ -732,7 +782,7 @@ addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{buildGarland(
 function applyXmas(){
   document.documentElement.classList.toggle("xmas",st.xmas);
   document.querySelectorAll("use[data-emb]").forEach(u=>u.setAttribute("href",st.xmas?"#embx":"#emb"));
-  snow(st.xmas);
+  snow(st.xmas);musicSync();
 }
 
 /* ---------- screens ---------- */
@@ -749,6 +799,7 @@ const start=d=>{
   if(typeof st.vol!=="number")st.vol=st.sound===false?0:60;
   delete st.sound;delete st.subs;
   if(typeof st.xmas!=="boolean")st.xmas=true;
+  if(typeof st.music!=="boolean")st.music=true;
   buildGarland();buildFirs();applyXmas();show(false);
 };
 window.claude?.hot?.snapshot?.(()=>st);
