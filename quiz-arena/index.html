@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wissens-Arena Klasse 8</title>
-<meta name="claude:search" content="Ein Quizshow-Spiel für Klasse 8 auf einem Bildschirm oder Beamer: Kandidaten treten allein oder zu zweit gegeneinander an, die Spielleitung löst jede Frage auf und tippt an, wer richtig lag. Über 130 Fragen aus Mathe, Deutsch, Englisch, Naturwissenschaften, Geschichte, Erdkunde und Politik werden jedes Mal zufällig gezogen. Nachtblaue Studiobühne mit Antwortbalken in Sechseckform, Countdown, Punkteleiter und einer Siegerehrung mit Konfetti am Ende. Ähnlich einer TV-Quizshow oder einem Klassen-Quiz.">
+<title>Wissens-Arena Weihnachtsquiz</title>
+<meta name="claude:search" content="Ein Weihnachtsquiz im Stil einer TV-Quizshow für Bildschirm oder Beamer: Kandidaten treten allein oder zu zweit gegeneinander an, die Spielleitung löst jede Frage auf und tippt an, wer richtig lag. 110 Fragen zu Bräuchen, Weihnachten weltweit, Geschichte, Musik und Film, Backen, Natur, Rechnen und Englisch werden zufällig gezogen. Nachtblaue Bühne mit Antwortbalken in Sechseckform, Countdown, Punkteleiter, Siegerehrung mit Konfetti, Einstellungen für Lautstärke und ein Weihnachtsmodus mit leisem Schneefall.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira:wght@400;600;700&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@
 html,body{height:100%;margin:0}
 *{box-sizing:border-box;min-width:0}
 body{background:radial-gradient(120% 80% at 50% -10%,#1d3194 0%,#0a1754 38%,#040a26 78%) fixed,#040a26;color:var(--ink);font:16px/1.5 "Saira",system-ui,sans-serif;overflow-x:clip}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% -25%,rgba(150,180,255,.07) 0deg 3deg,transparent 3deg 10deg);-webkit-mask:linear-gradient(#000,transparent 80%);mask:linear-gradient(#000,transparent 80%)}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% -25%,rgba(150,180,255,.055) 0deg 3deg,transparent 3deg 10deg);-webkit-mask:linear-gradient(#000,transparent 80%);mask:linear-gradient(#000,transparent 80%)}
 [hidden]{display:none!important}
 h1,h2,.disp,.tag,kbd{font-family:"Saira Condensed","Arial Narrow",sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -148,6 +148,31 @@ input::placeholder{color:#7584b8}
 .pts{text-align:right;font:700 24px "Saira Condensed",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
 .fbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.scr{z-index:1}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+html.xmas body{background:radial-gradient(120% 80% at 50% -10%,#1b3474 0%,#0a1a4e 40%,#030a22 80%) fixed,#030a22}
+html.xmas body::before{opacity:.5}
+html.xmas body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:140px;pointer-events:none;background:linear-gradient(transparent,rgba(220,232,255,.08))}
+/* settings */
+.gear{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);background:rgba(10,23,84,.75);padding:0}
+.gear:hover{border-color:var(--gold2)}
+.gear svg{width:24px;height:24px}
+.hero .gear{margin-left:auto;align-self:flex-start}
+#final .gear{position:absolute;top:clamp(16px,3vw,28px);right:max(4vw,16px)}
+dialog{width:min(440px,calc(100% - 32px));border:1px solid var(--edge);border-radius:18px;background:#0b1754;color:var(--ink);padding:20px 22px 22px}
+dialog::backdrop{background:rgba(2,6,24,.62)}
+.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.dh h2{margin:0;font-size:28px;font-weight:600}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#volV{color:var(--gold);font:700 20px "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{padding:0;border:0;background:none;min-height:44px;accent-color:var(--gold);cursor:pointer}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:20px 0 22px;padding-top:18px;border-top:1px solid var(--edge)}
+.swrow .note{margin:2px 0 0}
+.sw{position:relative;width:60px;height:34px;flex:none;border-radius:99px;border:1.5px solid var(--line);background:#1c275c;padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#dfe6ff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--ok);border-color:#a6f5c5}
+.sw[aria-checked=true]::after{transform:translateX(26px)}
+.dfoot{display:flex;justify-content:flex-end}
 @media(max-width:980px){#play{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none;border-left:0;border-top:1px solid var(--edge)}#ladder,.ladH{display:none}#board{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin:0}}
 @media(max-width:820px){.setgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:640px){.answers{grid-template-columns:minmax(0,1fr);row-gap:10px}.loz{--cut:16px}.loz.q{--cut:22px}.q .in{min-height:100px}.ans .in{min-height:58px}.ln{padding:0 6px}.hexbtn{padding:14px 52px;font-size:24px}.brand span{display:none}.row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px 10px}.row .bar2{grid-column:1/-1}}
@@ -167,6 +192,18 @@ input::placeholder{color:#7584b8}
     <polygon points="50,15 80.5,32.5 80.5,67.5 50,85 19.5,67.5 19.5,32.5" fill="none" stroke="#7f95d1" stroke-width="1.2"/>
     <text x="50" y="68" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="52" fill="url(#gg)">?</text>
   </symbol>
+  <symbol id="embx" viewBox="0 0 100 100">
+    <polygon points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5" fill="url(#gg)"/>
+    <polygon points="50,3 91,26.5 91,73.5 50,97" fill="#8a5d00" opacity=".25"/>
+    <polygon points="50,10 85,30 85,70 50,90 15,70 15,30" fill="#0a1754"/>
+    <polygon points="50,15 80.5,32.5 80.5,67.5 50,85 19.5,67.5 19.5,32.5" fill="none" stroke="#7f95d1" stroke-width="1.2"/>
+    <polygon points="50,27 55.9,43.9 72.8,44.6 59.5,55.1 64.1,71.4 50,62 35.9,71.4 40.5,55.1 27.2,44.6 44.1,43.9" fill="url(#gg)"/>
+    <polygon points="50,27 55.9,43.9 72.8,44.6 59.5,55.1 64.1,71.4 50,62" fill="#8a5d00" opacity=".22"/>
+  </symbol>
+  <symbol id="gear" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-dasharray="3.4 3.355"/>
+    <circle cx="12" cy="12" r="6.3" fill="none" stroke="currentColor" stroke-width="2.6"/>
+  </symbol>
   <symbol id="crown" viewBox="0 0 100 80">
     <path d="M8 60 14 20 34 40 50 8 66 40 86 20 92 60Z" fill="url(#gg)"/>
     <path d="M50 8 66 40 86 20 92 60H50Z" fill="#8a5d00" opacity=".28"/>
@@ -176,13 +213,16 @@ input::placeholder{color:#7584b8}
   </symbol>
 </svg>
 
+<canvas id="snow" aria-hidden="true"></canvas>
+
 <main id="setup" class="scr">
   <header class="hero">
-    <svg class="emb" viewBox="0 0 100 100" role="img" aria-label="Emblem"><use href="#emb"/></svg>
+    <svg class="emb" viewBox="0 0 100 100" role="img" aria-label="Emblem"><use data-emb href="#emb"/></svg>
     <div>
       <h1>Wissens-Arena</h1>
-      <p class="sub">Das Quiz für Klasse 8: allein oder zu zweit gegeneinander. Frage zeigen, Zeit laufen lassen, auflösen und antippen, wer richtig lag. Am Ende gibt es die große Siegerehrung.</p>
+      <p class="sub">Das Weihnachtsquiz: allein oder zu zweit gegeneinander. Frage zeigen, Zeit laufen lassen, auflösen und antippen, wer richtig lag. Am Ende gibt es die große Siegerehrung.</p>
     </div>
+    <button type="button" class="gear" data-set aria-label="Einstellungen"><svg aria-hidden="true"><use href="#gear"/></svg></button>
   </header>
   <div class="setgrid">
     <section class="panel" aria-labelledby="hK">
@@ -199,7 +239,7 @@ input::placeholder{color:#7584b8}
         <div class="opts" data-k="t"><button type="button" data-v="20">20 s</button><button type="button" data-v="30">30 s</button><button type="button" data-v="45">45 s</button><button type="button" data-v="60">60 s</button><button type="button" data-v="0">Ohne Zeit</button></div></div>
       <div class="field"><span class="lab">Punkte</span>
         <div class="opts" data-k="p"><button type="button" data-v="up">Steigend: 100, 200, 300 …</button><button type="button" data-v="fix">Fest: 100 pro Frage</button></div></div>
-      <div class="field"><span class="lab">Fächer</span>
+      <div class="field"><span class="lab">Themen</span>
         <div class="opts" id="subs"></div>
         <p class="note" id="poolInfo"></p></div>
     </section>
@@ -210,9 +250,9 @@ input::placeholder{color:#7584b8}
 <main id="play" class="scr" hidden>
   <div class="stage">
     <div class="top">
-      <div class="brand"><svg class="emb" viewBox="0 0 100 100" aria-hidden="true"><use href="#emb"/></svg><span>Wissens-Arena</span></div>
+      <div class="brand"><svg class="emb" viewBox="0 0 100 100" aria-hidden="true"><use data-emb href="#emb"/></svg><span>Wissens-Arena</span></div>
       <div class="meta"><span class="tag" id="qNo">Frage 1 von 10</span><span class="tag" id="qSub">Mathe</span><span class="tag gold" id="qVal">100 Punkte</span></div>
-      <div class="tools"><button type="button" class="btn sm" id="snd" aria-pressed="true">Ton an</button><button type="button" class="btn sm" id="quit">Spiel beenden</button></div>
+      <div class="tools"><button type="button" class="btn sm" id="quit">Spiel beenden</button><button type="button" class="gear" data-set aria-label="Einstellungen"><svg aria-hidden="true"><use href="#gear"/></svg></button></div>
     </div>
     <div class="arena">
       <button type="button" class="timer" id="timer" title="Zeit anhalten oder weiterlaufen lassen (P)" aria-label="Countdown, klicken zum Anhalten">
@@ -232,6 +272,7 @@ input::placeholder{color:#7584b8}
 </main>
 
 <main id="final" class="scr" hidden>
+  <button type="button" class="gear" data-set aria-label="Einstellungen"><svg aria-hidden="true"><use href="#gear"/></svg></button>
   <h2 id="fTitle">Die Auswertung</h2>
   <p class="lead" id="fLead">Platz für Platz, von hinten nach vorne.</p>
   <p id="fSub">Und gewonnen hat …</p>
@@ -245,151 +286,134 @@ input::placeholder{color:#7584b8}
 </main>
 <canvas id="fx" aria-hidden="true"></canvas>
 
+<dialog id="dlg" aria-labelledby="dT">
+  <div class="dh"><h2 id="dT">Einstellungen</h2><button type="button" class="x" id="dX" aria-label="Schließen">×</button></div>
+  <div class="vrow"><label class="lab" for="vol">Lautstärke</label><span id="volV">60 %</span></div>
+  <input type="range" id="vol" min="0" max="100" step="5" value="60">
+  <p class="note">Ganz links ist der Ton aus. Beim Loslassen hörst du eine kurze Probe.</p>
+  <div class="swrow">
+    <div><span class="lab" id="xmL">Weihnachtsmodus</span><p class="note">Leiser Schneefall und ein Stern im Emblem.</p></div>
+    <button type="button" class="sw" id="xm" role="switch" aria-checked="true" aria-labelledby="xmL"></button>
+  </div>
+  <div class="dfoot"><button type="button" class="btn gold" id="dOk">Fertig</button></div>
+</dialog>
+
 <script>
 {
-// [Fach, Frage, richtige Antwort, falsch, falsch, falsch]
+// [Thema, Frage, richtige Antwort, falsch, falsch, falsch]
 const Q=[
-["Mathe","Wie lautet die erste binomische Formel?","(a + b)² = a² + 2ab + b²","(a + b)² = a² + b²","(a + b)² = a² − 2ab + b²","(a + b)² = 2a + 2b"],
-["Mathe","Was ergibt (a + b) · (a − b)?","a² − b²","a² + b²","a² − 2ab − b²","2a − 2b"],
-["Mathe","Wie lautet (x − 3)² ausmultipliziert?","x² − 6x + 9","x² − 9","x² + 9","x² − 3x + 9"],
-["Mathe","Welche Steigung hat die Gerade y = −3x + 5?","−3","5","3","−5"],
-["Mathe","Wo schneidet die Gerade y = 2x + 4 die y-Achse?","Bei y = 4","Bei y = 2","Bei y = −2","Bei y = 0"],
-["Mathe","Löse die Gleichung: 4x − 7 = 13","x = 5","x = 1,5","x = 6","x = 20"],
-["Mathe","Welche Lösung hat das Gleichungssystem x + y = 10 und x − y = 4?","x = 7 und y = 3","x = 6 und y = 4","x = 8 und y = 2","x = 5 und y = 5"],
-["Mathe","Ein Rechteck hat die Seiten 6 cm und 8 cm. Wie lang ist seine Diagonale?","10 cm","14 cm","12 cm","9 cm"],
-["Mathe","Wie nennt man im rechtwinkligen Dreieck die Seite gegenüber dem rechten Winkel?","Hypotenuse","Kathete","Ankathete","Höhe"],
-["Mathe","Wie viel sind 15 % von 240?","36","24","32","40"],
-["Mathe","Eine Jacke kostet 80 € und wird um 25 % reduziert. Was kostet sie jetzt?","60 €","55 €","65 €","75 €"],
-["Mathe","Wie groß ist die Winkelsumme in einem Viereck?","360°","180°","540°","270°"],
-["Mathe","Mit welcher Formel berechnet man den Flächeninhalt eines Kreises?","A = π · r²","A = 2 · π · r","A = π · d","A = 2 · r²"],
-["Mathe","Ein Prisma hat eine Grundfläche von 12 cm² und ist 5 cm hoch. Wie groß ist sein Volumen?","60 cm³","17 cm³","30 cm³","120 cm³"],
-["Mathe","Ein Würfel wird einmal geworfen. Wie groß ist die Wahrscheinlichkeit für eine gerade Zahl?","1/2","1/3","1/6","2/3"],
-["Mathe","Vereinfache den Term: 3a + 5b − a + 2b","2a + 7b","4a + 7b","2a + 3b","9ab"],
-["Mathe","Was ist die Quadratwurzel aus 144?","12","14","72","11"],
-["Mathe","Welche dieser Zahlen ist eine Primzahl?","29","27","21","33"],
-["Mathe","Wie viel ist 3⁴?","81","12","64","27"],
-["Mathe","Wie groß ist jeder Innenwinkel in einem gleichseitigen Dreieck?","60°","90°","45°","120°"],
-["Deutsch","Welcher Satz steht im Passiv?","Das Fenster wird geöffnet.","Er öffnet das Fenster.","Das Fenster ist offen.","Sie hat das Fenster geöffnet."],
-["Deutsch","Welches Stilmittel ist „Er ist ein Fels in der Brandung“?","Metapher","Vergleich","Alliteration","Personifikation"],
-["Deutsch","Welches Stilmittel ist „Milch macht müde Männer munter“?","Alliteration","Metapher","Hyperbel","Ironie"],
-["Deutsch","Welcher Satz enthält einen Vergleich?","Er ist stark wie ein Bär.","Er ist ein Bär.","Der Bär brummt laut.","Die Sonne lacht."],
-["Deutsch","Welches Stilmittel ist „Die Sonne lacht“?","Personifikation","Alliteration","Vergleich","Anapher"],
-["Deutsch","Was ist eine Ballade?","Ein erzählendes Gedicht mit spannender Handlung","Ein kurzer Zeitungsbericht","Ein Theaterstück ohne Worte","Ein Sachtext mit Tabellen"],
-["Deutsch","Wer schrieb die Ballade „Der Erlkönig“?","Johann Wolfgang von Goethe","Friedrich Schiller","Heinrich Heine","Theodor Fontane"],
-["Deutsch","Wie lautet der Konjunktiv I von „er geht“?","er gehe","er ginge","er ging","er würde gehen"],
-["Deutsch","In welchem Fall steht „dem Lehrer“ im Satz „Ich helfe dem Lehrer“?","Dativ","Akkusativ","Genitiv","Nominativ"],
-["Deutsch","Mit welcher Frage ermittelt man das Akkusativobjekt?","Wen oder was?","Wem?","Wessen?","Wer oder was?"],
-["Deutsch","Welcher Satz ist richtig geschrieben?","Ich weiß, dass du kommst.","Ich weiß dass, du kommst.","Ich weiß das du kommst.","Ich weiß, das du kommst."],
-["Deutsch","Was ist typisch für eine Kurzgeschichte?","Unvermittelter Anfang und offenes Ende","Viele Kapitel und Rückblenden über Jahre","Ein Märchenende mit „glücklich bis ans Ende“","Reime in jeder Zeile"],
-["Deutsch","Welche Zeitform ist „Sie hatte gegessen“?","Plusquamperfekt","Perfekt","Präteritum","Futur II"],
-["Deutsch","Zu welcher Wortart gehört „obwohl“?","Konjunktion","Präposition","Adverb","Pronomen"],
-["Deutsch","Welches Wort ist ein Nomen?","die Freiheit","frei","befreien","freilich"],
-["Deutsch","Wie nennt man in einer Erörterung die Behauptung, die man begründet?","These","Beispiel","Einleitung","Zitat"],
-["Deutsch","Was ist ein Synonym für „beginnen“?","anfangen","aufhören","beenden","zögern"],
-["Deutsch","Wie heißt die Wiederholung desselben Wortes am Anfang aufeinanderfolgender Verse?","Anapher","Ellipse","Metapher","Antithese"],
-["Englisch","Choose the correct form: „I ___ my homework yet.“","haven't finished","didn't finish","don't finish","wasn't finishing"],
-["Englisch","Complete: „If it rains tomorrow, we ___ at home.“","will stay","would stay","stayed","would have stayed"],
-["Englisch","Complete: „If I ___ rich, I would buy a horse.“","were","am","will be","would be"],
-["Englisch","Passive voice: „Someone stole my bike.“","My bike was stolen.","My bike is stealing.","My bike has stole.","My bike stole."],
-["Englisch","What is the past participle of „to write“?","written","wrote","writed","writing"],
-["Englisch","What is the simple past of „to go“?","went","goed","gone","going"],
-["Englisch","Reported speech: She said, „I am tired.“","She said that she was tired.","She said that I am tired.","She said that she being tired.","She say that she were tired."],
-["Englisch","Which word is an adverb?","carefully","careful","care","careless"],
-["Englisch","Complete: „While I ___ TV, the phone rang.“","was watching","watched","am watching","have watched"],
-["Englisch","Complete: „She is ___ than her brother.“","taller","more tall","tallest","the tallest"],
-["Englisch","Which question tag is correct? „You like pizza, ___?“","don't you","do you","aren't you","isn't it"],
-["Englisch","Which sentence is correct?","I have lived here since 2019.","I have lived here since five years.","I live here since 2019.","I lived here since five years."],
-["Englisch","What is the opposite of „expensive“?","cheap","rich","poor","expansive"],
-["Englisch","Was heißt „Sehenswürdigkeit“ auf Englisch?","sight","vision","sightness","seeing"],
-["Englisch","Complete: „The boy ___ is sitting next to me is my cousin.“","who","which","whose","what"],
-["Englisch","Which word is spelled correctly?","necessary","neccessary","necesary","neccesary"],
-["Biologie","Wo findet in der Pflanzenzelle die Fotosynthese statt?","In den Chloroplasten","In den Mitochondrien","Im Zellkern","In der Vakuole"],
-["Biologie","Welche Stoffe braucht eine Pflanze für die Fotosynthese?","Kohlenstoffdioxid und Wasser","Sauerstoff und Traubenzucker","Stickstoff und Wasser","Sauerstoff und Wasser"],
-["Biologie","Was besitzen Tierzellen NICHT?","Zellwand","Zellmembran","Zellkern","Mitochondrien"],
-["Biologie","Welches Zellorganell gilt als „Kraftwerk der Zelle“?","Mitochondrium","Ribosom","Zellkern","Chloroplast"],
-["Biologie","Welche Blutzellen transportieren den Sauerstoff?","Rote Blutkörperchen","Weiße Blutkörperchen","Blutplättchen","Fresszellen"],
-["Biologie","Wie nennt man Lebewesen, die ihre Nährstoffe selbst herstellen?","Produzenten","Konsumenten","Destruenten","Parasiten"],
-["Biologie","Welche Aufgabe haben Destruenten im Ökosystem?","Sie zersetzen totes Material","Sie betreiben Fotosynthese","Sie jagen Pflanzenfresser","Sie bestäuben Blüten"],
-["Biologie","Welches Hormon senkt den Blutzuckerspiegel?","Insulin","Adrenalin","Testosteron","Melatonin"],
-["Biologie","Welcher Teil des Auges regelt, wie viel Licht hineinfällt?","Die Iris (Regenbogenhaut)","Die Netzhaut","Die Linse","Der Sehnerv"],
-["Biologie","Wie viele Chromosomen hat eine normale menschliche Körperzelle?","46","23","44","48"],
-["Biologie","Welche Zellen bilden Antikörper?","Weiße Blutkörperchen (B-Zellen)","Rote Blutkörperchen","Blutplättchen","Leberzellen"],
-["Biologie","Wie nennt man die allmähliche Veränderung von Arten über viele Generationen?","Evolution","Fotosynthese","Metamorphose","Osmose"],
-["Biologie","Welches Organ filtert das Blut und bildet Urin?","Niere","Leber","Milz","Lunge"],
-["Biologie","Wo findet in der Lunge der Gasaustausch statt?","In den Lungenbläschen","In der Luftröhre","Im Kehlkopf","In den Bronchien"],
-["Biologie","Wie heißt die größte Arterie des Menschen?","Aorta","Hohlvene","Lungenvene","Pfortader"],
-["Physik","In welcher Einheit misst man Kraft?","Newton","Joule","Watt","Pascal"],
-["Physik","Welche Formel beschreibt das ohmsche Gesetz?","U = R · I","U = R / I","I = U · R","R = U · I"],
-["Physik","Ein Auto fährt 150 km in 2 Stunden. Wie hoch ist seine Durchschnittsgeschwindigkeit?","75 km/h","300 km/h","50 km/h","152 km/h"],
-["Physik","Welche Dichte hat Wasser ungefähr?","1 g/cm³","10 g/cm³","0,1 g/cm³","100 g/cm³"],
-["Physik","In welcher Einheit misst man elektrische Spannung?","Volt","Ampere","Ohm","Watt"],
-["Physik","Wie groß ist die Fallbeschleunigung auf der Erde ungefähr?","9,81 m/s²","1,62 m/s²","98,1 m/s²","3,71 m/s²"],
-["Physik","Was passiert mit dem Gesamtwiderstand, wenn man zwei Widerstände in Reihe schaltet?","Er wird größer: die Werte addieren sich","Er wird kleiner","Er bleibt gleich","Er wird null"],
-["Physik","Mit welcher Formel berechnet man die Dichte?","ρ = m / V","ρ = m · V","ρ = V / m","ρ = m · g"],
-["Physik","Welche Energieform steckt in einem gespannten Bogen?","Spannenergie","Wärmeenergie","Bewegungsenergie","Elektrische Energie"],
-["Physik","Was ist die Einheit der Leistung?","Watt","Newton","Joule","Volt"],
-["Physik","An einer Lampe liegen 12 V an, es fließen 2 A. Wie groß ist die Leistung?","24 W","6 W","14 W","10 W"],
-["Physik","Was misst ein Amperemeter?","Die Stromstärke","Die Spannung","Den Widerstand","Die Leistung"],
-["Physik","Ein Körper wiegt auf der Erde 50 N (g ≈ 10 N/kg). Welche Masse hat er?","5 kg","500 kg","50 kg","0,5 kg"],
-["Physik","Was besagt die Goldene Regel der Mechanik?","Was man an Kraft spart, muss man an Weg zusetzen","Kraft ist immer gleich Masse","Energie geht bei Maschinen verloren","Ein Hebel verdoppelt die Energie"],
-["Physik","Wie breitet sich Licht in einem gleichbleibenden Stoff aus?","Geradlinig","In Kurven","In Spiralen","Nur nach oben"],
-["Physik","Was passiert mit den meisten Stoffen, wenn man sie erwärmt?","Sie dehnen sich aus","Sie ziehen sich zusammen","Ihre Masse nimmt zu","Sie werden schwerer"],
-["Chemie","Welches chemische Symbol hat Natrium?","Na","N","So","Nt"],
-["Chemie","Woraus besteht ein Wassermolekül?","2 Wasserstoffatome und 1 Sauerstoffatom","1 Wasserstoffatom und 2 Sauerstoffatome","2 Wasserstoffatome und 2 Sauerstoffatome","1 Wasserstoffatom und 1 Sauerstoffatom"],
-["Chemie","Welche Ladung hat ein Elektron?","Negativ","Positiv","Neutral","Mal so, mal so"],
-["Chemie","Was befindet sich im Atomkern?","Protonen und Neutronen","Elektronen und Protonen","Nur Elektronen","Neutronen und Elektronen"],
-["Chemie","Welcher pH-Wert ist neutral?","7","0","14","1"],
-["Chemie","Wie nennt man eine Reaktion eines Stoffes mit Sauerstoff?","Oxidation","Reduktion","Neutralisation","Destillation"],
-["Chemie","Welches Gas entsteht bei der vollständigen Verbrennung von Kohlenstoff?","Kohlenstoffdioxid","Sauerstoff","Wasserstoff","Stickstoff"],
-["Chemie","Welches Element hat das Symbol Fe?","Eisen","Fluor","Francium","Fermium"],
-["Chemie","Wie viele Elektronen passen höchstens auf die erste Schale (K-Schale)?","2","8","18","1"],
-["Chemie","In welcher Hauptgruppe stehen die Edelgase?","8. Hauptgruppe","1. Hauptgruppe","2. Hauptgruppe","7. Hauptgruppe"],
-["Chemie","Was ist eine exotherme Reaktion?","Eine Reaktion, bei der Energie frei wird","Eine Reaktion, die ständig Energie braucht","Eine Reaktion ohne Energieumsatz","Eine Reaktion nur zwischen Gasen"],
-["Chemie","Welcher Stoff ist ein Gemisch?","Luft","Sauerstoff","Gold","Destilliertes Wasser"],
-["Chemie","Wie heißt der Übergang vom festen direkt in den gasförmigen Zustand?","Sublimation","Kondensation","Verdampfen","Schmelzen"],
-["Chemie","Welches Metall ist bei Raumtemperatur flüssig?","Quecksilber","Blei","Zinn","Aluminium"],
-["Chemie","Was entsteht, wenn eine Säure mit einer Lauge reagiert?","Ein Salz und Wasser","Nur ein Gas","Ein reines Metall","Zucker"],
-["Geschichte","In welchem Jahr begann die Französische Revolution?","1789","1776","1815","1848"],
-["Geschichte","Welches Ereignis vom 14. Juli 1789 wurde zum Symbol der Französischen Revolution?","Der Sturm auf die Bastille","Die Krönung Napoleons","Der Wiener Kongress","Das Hambacher Fest"],
-["Geschichte","Welche drei Ideale hatte die Französische Revolution?","Freiheit, Gleichheit, Brüderlichkeit","Ordnung, Fleiß, Gehorsam","Einigkeit, Recht, Freiheit","Gott, König, Vaterland"],
-["Geschichte","Welcher König gilt als Inbegriff des Absolutismus („Der Staat bin ich“)?","Ludwig XIV.","Ludwig XVI.","Friedrich II.","Karl der Große"],
-["Geschichte","Wie nennt man die Herrschaftsform, in der ein König allein und uneingeschränkt regiert?","Absolutismus","Demokratie","Republik","Konstitutionelle Monarchie"],
-["Geschichte","In welchem Jahr wurde die Unabhängigkeitserklärung der USA verabschiedet?","1776","1789","1492","1871"],
-["Geschichte","Wer wurde 1871 erster Kaiser des Deutschen Kaiserreichs?","Wilhelm I.","Wilhelm II.","Otto von Bismarck","Friedrich III."],
-["Geschichte","Wo wurde das Deutsche Kaiserreich 1871 ausgerufen?","Im Spiegelsaal von Versailles","In der Frankfurter Paulskirche","Im Berliner Schloss","In Potsdam"],
-["Geschichte","Wer war 1871 der erste Reichskanzler?","Otto von Bismarck","Wilhelm I.","Friedrich Ebert","Fürst Metternich"],
-["Geschichte","Welche Erfindung trieb die Industrialisierung besonders an?","Die Dampfmaschine","Das Flugzeug","Das Telefon","Der Computer"],
-["Geschichte","In welchem Land begann die Industrialisierung?","Großbritannien","Frankreich","Deutschland","Russland"],
-["Geschichte","Wo tagte 1848/49 die erste deutsche Nationalversammlung?","In der Frankfurter Paulskirche","Im Reichstag in Berlin","In Weimar","In Bonn"],
-["Geschichte","In welcher Schlacht wurde Napoleon 1815 endgültig besiegt?","Waterloo","Leipzig","Austerlitz","Jena"],
-["Geschichte","Was meint die „Soziale Frage“ im 19. Jahrhundert?","Die Not der Arbeiterfamilien in der Industrialisierung","Den Streit um neue Grenzen","Die Religion des Königs","Eine Reform der Schulnoten"],
-["Erdkunde","Wie heißt die Hauptstadt Australiens?","Canberra","Sydney","Melbourne","Perth"],
-["Erdkunde","Welcher Fluss gilt meist als längster der Welt?","Nil","Amazonas","Jangtse","Mississippi"],
-["Erdkunde","Auf welchem Kontinent leben die meisten Menschen?","Asien","Afrika","Europa","Amerika"],
-["Erdkunde","Welche Klimazone liegt am Äquator?","Tropen","Subtropen","Gemäßigte Zone","Polarzone"],
-["Erdkunde","Wie heißt der höchste Berg der Erde?","Mount Everest","K2","Kilimandscharo","Mont Blanc"],
-["Erdkunde","Wie nennt man geschmolzenes Gestein im Erdinneren?","Magma","Lava","Basalt","Granit"],
-["Erdkunde","Wodurch entstehen die meisten Erdbeben?","Durch Bewegungen der Erdplatten","Durch starken Wind","Durch Ebbe und Flut","Durch Meteoriten"],
-["Erdkunde","Welcher Ozean ist der größte?","Pazifischer Ozean","Atlantischer Ozean","Indischer Ozean","Arktischer Ozean"],
-["Erdkunde","Wie viele Bundesländer hat Deutschland?","16","12","15","18"],
-["Erdkunde","Was ist ein Monsun?","Ein Wind, der mit den Jahreszeiten wechselt und viel Regen bringt","Ein aktiver Vulkan","Eine Wüste in Asien","Ein Gletscher im Gebirge"],
-["Erdkunde","Welches Land hat die größte Fläche der Welt?","Russland","Kanada","China","USA"],
-["Erdkunde","Wie nennt man das Anpflanzen neuer Wälder?","Aufforstung","Rodung","Erosion","Versiegelung"],
-["Erdkunde","Welche Linie teilt die Erde in Nord- und Südhalbkugel?","Der Äquator","Der Nullmeridian","Der Wendekreis des Krebses","Die Datumsgrenze"],
-["Erdkunde","Wo liegt die Sahara?","In Nordafrika","In Südamerika","In Australien","In Zentralasien"],
-["Politik","Wie heißt die Verfassung der Bundesrepublik Deutschland?","Grundgesetz","Bürgerliches Gesetzbuch","Strafgesetzbuch","Reichsverfassung"],
-["Politik","Was steht in Artikel 1 des Grundgesetzes?","Die Würde des Menschen ist unantastbar.","Alle Macht geht vom Volke aus.","Jeder hat das Recht auf ein Auto.","Deutschland ist ein Bundesstaat."],
-["Politik","Wer wählt den Bundeskanzler oder die Bundeskanzlerin?","Der Bundestag","Das Volk direkt","Der Bundesrat","Der Bundespräsident"],
-["Politik","Ab welchem Alter darf man bei der Bundestagswahl wählen?","18","16","21","14"],
-["Politik","Wie heißen die drei Gewalten in der Gewaltenteilung?","Legislative, Exekutive, Judikative","Bund, Länder, Gemeinden","Polizei, Gericht, Schule","Bundestag, Bundesrat, Bundesbank"],
-["Politik","Wie viele Stimmen hat man bei der Bundestagswahl?","Zwei: Erst- und Zweitstimme","Eine","Drei","Vier"],
-["Politik","Welches Verfassungsorgan vertritt die Bundesländer auf Bundesebene?","Der Bundesrat","Der Bundestag","Das Bundesverfassungsgericht","Die Bundesregierung"],
-["Politik","Wo hat das Bundesverfassungsgericht seinen Sitz?","Karlsruhe","Berlin","Bonn","Leipzig"],
-["Politik","Wie viele Mitgliedstaaten hat die Europäische Union?","27","28","25","30"],
-["Politik","Wer ist das Staatsoberhaupt der Bundesrepublik Deutschland?","Der Bundespräsident bzw. die Bundespräsidentin","Der Bundeskanzler bzw. die Bundeskanzlerin","Die Bundestagspräsidentin bzw. der Bundestagspräsident","Der Präsident des Bundesrats"],
-["Politik","Wie oft wird der Bundestag regulär gewählt?","Alle 4 Jahre","Alle 5 Jahre","Alle 2 Jahre","Alle 6 Jahre"]
+["Bräuche","Wie viele Kerzen hat ein klassischer Adventskranz?","4","5","6","24"],
+["Bräuche","Wann ist der 1. Advent?","Am vierten Sonntag vor dem 25. Dezember","Immer am 1. Dezember","Am Nikolaustag","Am 11. November"],
+["Bräuche","An welchem Tag ist Nikolaustag?","6. Dezember","24. Dezember","1. Dezember","13. Dezember"],
+["Bräuche","Wie heißt der finstere Begleiter des Nikolaus in vielen Regionen?","Knecht Ruprecht","Rübezahl","Rumpelstilzchen","Hans im Glück"],
+["Bräuche","Wer bringt in Süddeutschland und Österreich traditionell die Geschenke?","Das Christkind","Der Osterhase","Sinterklaas","Die Befana"],
+["Bräuche","Was ist ein Barbarazweig?","Ein Kirschzweig, der am 4.12. geschnitten wird und zu Weihnachten blühen soll","Ein Tannenzweig für den Adventskranz","Ein Zweig, den man an Silvester verbrennt","Ein Mistelzweig über der Haustür"],
+["Bräuche","Aus welchem Gebirge stammen Nussknacker, Räuchermännchen und Schwibbögen?","Erzgebirge","Schwarzwald","Harz","Allgäu"],
+["Bräuche","Was ist ein Räuchermännchen?","Eine Holzfigur, in der eine Räucherkerze glimmt","Ein Lebkuchenmann mit Zuckerguss","Ein Schornsteinfeger als Glücksbringer","Eine Kerze in Form eines Weihnachtsmanns"],
+["Bräuche","Welcher Weihnachtsmarkt gilt mit dem Gründungsjahr 1434 als einer der ältesten Deutschlands?","Der Dresdner Striezelmarkt","Der Nürnberger Christkindlesmarkt","Der Weihnachtsmarkt am Kölner Dom","Der Weihnachtsmarkt am Gendarmenmarkt"],
+["Bräuche","Wie heißt der Gottesdienst in der Nacht von Heiligabend?","Christmette","Firmung","Vesper","Prozession"],
+["Bräuche","Was schreiben die Sternsinger mit Kreide an die Haustür?","C+M+B und die Jahreszahl","Frohe Weihnachten","X+Y+Z","Die Namen der Bewohner"],
+["Bräuche","Was bedeutet „C+M+B“ der Sternsinger auf Lateinisch?","Christus segne dieses Haus","Christus, Maria, Bethlehem","Komm mit uns beten","Kerzen machen Besuch"],
+["Bräuche","Wann ist der Dreikönigstag?","6. Januar","1. Januar","26. Dezember","2. Februar"],
+["Bräuche","Wie viele Türchen hat ein klassischer Adventskalender?","24","25","31","12"],
+["Bräuche","Wer gilt als Erfinder des Adventskranzes (1839 in Hamburg)?","Johann Hinrich Wichern","Martin Luther","Johann Sebastian Bach","Johann Wolfgang von Goethe"],
+["Bräuche","Was zeigt eine Weihnachtskrippe?","Die Geburt Jesu im Stall","Den Weihnachtsmann im Schlitten","Die Weisen beim Abendessen","Einen Weihnachtsmarkt"],
+["Weltweit","Wie heißt der Weihnachtsmann in Frankreich?","Père Noël","Babbo Natale","Joulupukki","Ded Moroz"],
+["Weltweit","Wie heißt Väterchen Frost, der in Russland Geschenke bringt?","Ded Moroz","Père Noël","Joulupukki","Sinterklaas"],
+["Weltweit","In welchem Land bringt die Hexe Befana am 6. Januar Geschenke?","Italien","Spanien","Griechenland","Polen"],
+["Weltweit","In welcher Stadt in Finnland steht das bekannte „Weihnachtsmanndorf“?","Rovaniemi","Helsinki","Oslo","Stockholm"],
+["Weltweit","Wie viele Weihnachtsgesellen (Jólasveinar) bringen in Island Geschenke?","13","1","3","24"],
+["Weltweit","In welchem Land essen viele Familien an Weihnachten frittiertes Hähnchen einer Fast-Food-Kette?","Japan","Mexiko","Kanada","Norwegen"],
+["Weltweit","Welcher Tag ist in Großbritannien der „Boxing Day“?","26. Dezember","24. Dezember","31. Dezember","6. Januar"],
+["Weltweit","Welche Jahreszeit ist an Weihnachten in Australien?","Sommer","Winter","Herbst","Frühling"],
+["Weltweit","Wann feiern orthodoxe Christen in Russland meist Weihnachten?","Am 7. Januar","Am 24. Dezember","Am 1. Dezember","Am 6. Dezember"],
+["Weltweit","Was hängen Kinder in Großbritannien und den USA für Geschenke am Kamin auf?","Strümpfe","Schuhe","Mützen","Handschuhe"],
+["Weltweit","Was ist ein „Christmas Cracker“?","Eine Papierrolle, die beim Auseinanderziehen knallt","Ein Weihnachtskeks mit Ingwer","Ein Nussknacker aus Holz","Ein Feuerwerk an Silvester"],
+["Weltweit","Wie sagt man „Frohe Weihnachten“ auf Spanisch?","¡Feliz Navidad!","Buon Natale!","Joyeux Noël!","God Jul!"],
+["Weltweit","In welcher Sprache wünscht man sich „Buon Natale“?","Italienisch","Spanisch","Portugiesisch","Französisch"],
+["Weltweit","Wer bringt in den Niederlanden am 5. Dezember die Geschenke?","Sinterklaas","Das Christkind","Die Befana","Joulupukki"],
+["Weltweit","Wie sagt man „Frohe Weihnachten“ auf Schwedisch?","God Jul","Feliz Navidad","Hyvää joulua","Wesołych Świąt"],
+["Geschichte","In welcher Stadt wurde Jesus laut Bibel geboren?","Bethlehem","Nazareth","Jerusalem","Rom"],
+["Geschichte","Welche Geschenke brachten die Weisen aus dem Morgenland?","Gold, Weihrauch und Myrrhe","Gold, Silber und Bronze","Brot, Wein und Öl","Wolle, Seide und Leinen"],
+["Geschichte","Was führte die Weisen aus dem Morgenland zur Krippe?","Ein Stern","Ein Engel mit Laterne","Ein Hirte","Eine Landkarte"],
+["Geschichte","Welcher römische Kaiser ordnete laut Lukas-Evangelium die Volkszählung an?","Augustus","Nero","Julius Caesar","Konstantin"],
+["Geschichte","Auf welche historische Person geht der Nikolaus zurück?","Bischof Nikolaus von Myra","Zar Nikolaus II.","Papst Nikolaus I.","Nikolaus Kopernikus"],
+["Geschichte","In welchem heutigen Land lag die Stadt Myra?","Türkei","Italien","Griechenland","Ägypten"],
+["Geschichte","Was bedeutet das lateinische Wort „adventus“?","Ankunft","Abenteuer","Kerze","Warten"],
+["Geschichte","Woher stammt das Wort „Weihnachten“?","Von „geweihte Nächte“","Von „weiße Nächte“","Von „weite Nächte“","Von „Wein-Nächte“"],
+["Geschichte","Welches Naturereignis wurde schon vor dem Christentum im Dezember gefeiert?","Die Wintersonnenwende","Die Tagundnachtgleiche","Die Sommersonnenwende","Die erste Ernte"],
+["Geschichte","Was geschah an Weihnachten 1914 an einigen Stellen der Westfront?","Verfeindete Soldaten legten spontan die Waffen nieder","Der Erste Weltkrieg wurde offiziell beendet","Ein Gottesdienst wurde erstmals im Radio übertragen","Die Front verschob sich bis nach Paris"],
+["Geschichte","Wer wurde am Weihnachtstag des Jahres 800 in Rom zum Kaiser gekrönt?","Karl der Große","Otto der Große","Friedrich Barbarossa","Napoleon"],
+["Geschichte","Hat Coca-Cola den Weihnachtsmann im roten Mantel erfunden?","Nein, rote Darstellungen gab es schon vorher","Ja, in einer Werbung von 1931","Ja, aber nur für Deutschland","Nein, er trug immer einen grünen Mantel"],
+["Geschichte","Welche Namen tragen die Heiligen Drei Könige in der Tradition?","Caspar, Melchior und Balthasar","Peter, Paul und Johannes","Josef, Jakob und Elias","Matthäus, Markus und Lukas"],
+["Geschichte","Wie heißen in der Weihnachtsgeschichte die Eltern von Jesus?","Maria und Josef","Anna und Joachim","Elisabeth und Zacharias","Sara und Abraham"],
+["Musik & Film","Aus welchem Land stammt das Lied „Stille Nacht, heilige Nacht“?","Österreich","Deutschland","Schweiz","England"],
+["Musik & Film","In welchem Jahr wurde „Stille Nacht, heilige Nacht“ zum ersten Mal gesungen?","1818","1718","1888","1918"],
+["Musik & Film","Wie heißt das Rentier mit der roten Nase?","Rudolph","Sven","Bambi","Blitz"],
+["Musik & Film","Wer singt „All I Want for Christmas Is You“?","Mariah Carey","Whitney Houston","Taylor Swift","Céline Dion"],
+["Musik & Film","Welche Band veröffentlichte 1984 den Song „Last Christmas“?","Wham!","Queen","ABBA","Take That"],
+["Musik & Film","Wie heißen die beiden Einbrecher in „Kevin – Allein zu Haus“?","Harry und Marv","Tom und Jerry","Max und Moritz","Bud und Terence"],
+["Musik & Film","Welcher Märchenfilm läuft jedes Jahr zu Weihnachten im deutschen Fernsehen?","Drei Haselnüsse für Aschenbrödel","Der Zauberer von Oz","Die Schöne und das Biest","Peter Pan"],
+["Musik & Film","Wer schrieb „Eine Weihnachtsgeschichte“ mit dem Geizhals Ebenezer Scrooge?","Charles Dickens","William Shakespeare","Mark Twain","J. K. Rowling"],
+["Musik & Film","Wie heißt der grüne Griesgram, der Weihnachten stehlen will?","Der Grinch","Shrek","Hulk","Yoda"],
+["Musik & Film","Wer komponierte das Ballett „Der Nussknacker“?","Pjotr Tschaikowsky","Wolfgang Amadeus Mozart","Ludwig van Beethoven","Johann Strauss"],
+["Musik & Film","Wer komponierte das „Weihnachtsoratorium“?","Johann Sebastian Bach","Georg Friedrich Händel","Joseph Haydn","Felix Mendelssohn"],
+["Musik & Film","Wie geht es weiter? „O Tannenbaum, o Tannenbaum, wie grün sind deine …“","Blätter","Zweige","Nadeln","Äste"],
+["Musik & Film","Wie geht es weiter? „Jingle bells, jingle bells, jingle all …“","the way","the day","night long","around"],
+["Musik & Film","Wie heißt der Schneemann im Film „Die Eiskönigin“?","Olaf","Frosty","Sven","Kristoff"],
+["Musik & Film","Wie geht es weiter? „Leise rieselt der …“","Schnee","Regen","Sand","Tau"],
+["Backen & Essen","Für welches Weihnachtsgebäck ist Nürnberg besonders bekannt?","Lebkuchen","Stollen","Marzipan","Spekulatius"],
+["Backen & Essen","Welche Stadt ist für ihren Christstollen besonders berühmt?","Dresden","Hamburg","München","Köln"],
+["Backen & Essen","Welche Stadt ist besonders für ihr Marzipan bekannt?","Lübeck","Aachen","Bremen","Stuttgart"],
+["Backen & Essen","Woraus besteht Marzipan hauptsächlich?","Mandeln und Zucker","Haselnüssen und Honig","Mehl und Butter","Kakao und Milch"],
+["Backen & Essen","Welches Gewürz ist typisch für Zimtsterne und Spekulatius?","Zimt","Oregano","Paprika","Basilikum"],
+["Backen & Essen","Woraus wird Zimt gewonnen?","Aus der Rinde des Zimtbaums","Aus getrockneten Blüten","Aus gemahlenen Samen","Aus den Wurzeln einer Palme"],
+["Backen & Essen","Welches halbmondförmige Gebäck wird in Vanillezucker gewälzt?","Vanillekipferl","Zimtsterne","Spritzgebäck","Makronen"],
+["Backen & Essen","Welcher Vogel kommt in Großbritannien und den USA traditionell zum Weihnachtsessen auf den Tisch?","Truthahn","Ente","Taube","Fasan"],
+["Backen & Essen","Was gibt es laut Umfragen in Deutschland an Heiligabend am häufigsten zu essen?","Kartoffelsalat mit Würstchen","Pizza","Sushi","Spaghetti Bolognese"],
+["Backen & Essen","Aus welchem Land stammt der Hefekuchen Panettone?","Italien","Frankreich","Spanien","Österreich"],
+["Backen & Essen","Was ist eine „Bûche de Noël“?","Ein Kuchen in Form eines Baumstamms","Eine Weihnachtssuppe","Ein gefüllter Truthahn","Ein Kerzenständer"],
+["Backen & Essen","Welcher Nachtisch gehört in Großbritannien klassisch zum Weihnachtsessen?","Christmas Pudding","Tiramisu","Crème brûlée","Apfelstrudel"],
+["Backen & Essen","Welches Obst liegt traditionell zusammen mit Nüssen auf dem Adventsteller?","Mandarinen","Bananen","Kiwis","Melonen"],
+["Backen & Essen","Was ist Kinderpunsch?","Ein heißes Getränk aus Früchtetee und Saft","Ein kaltes Milchgetränk","Ein Kuchen mit Rosinen","Ein Spiel auf dem Weihnachtsmarkt"],
+["Natur & Wissen","Welcher Baum wird in Deutschland am häufigsten als Weihnachtsbaum verkauft?","Nordmanntanne","Blaufichte","Kiefer","Eibe"],
+["Natur & Wissen","Woran erkennt man eine Tanne?","Ihre Zapfen stehen aufrecht auf den Zweigen","Ihre Zapfen hängen nach unten","Sie verliert im Winter alle Nadeln","Ihre Nadeln wachsen in langen Büscheln"],
+["Natur & Wissen","Wie lange wächst eine Nordmanntanne ungefähr, bis sie 2 Meter hoch ist?","Etwa 10 Jahre","Etwa 1 Jahr","Etwa 3 Jahre","Etwa 50 Jahre"],
+["Natur & Wissen","Aus welchem Land stammt die Pflanze Weihnachtsstern ursprünglich?","Mexiko","Norwegen","China","Australien"],
+["Natur & Wissen","Unter welcher Pflanze küsst man sich in England zu Weihnachten?","Mistel","Efeu","Stechpalme","Tanne"],
+["Natur & Wissen","Was ist bei Rentieren anders als bei den meisten anderen Hirscharten?","Auch die Weibchen tragen ein Geweih","Sie haben keine Hufe","Sie halten Winterschlaf","Sie fressen nur Fleisch"],
+["Natur & Wissen","Wo leben Rentiere in freier Natur?","Im hohen Norden, z. B. in Lappland und Sibirien","In den Alpen","In Afrika","In der Antarktis"],
+["Natur & Wissen","Wie viele Arme hat eine typische Schneeflocke?","6","5","8","4"],
+["Natur & Wissen","Warum haben Schneeflocken ihre typische Form?","Wassermoleküle bilden im Eis ein Sechseck-Gitter","Der Wind schneidet sie zurecht","Sie werden durch Blitze geformt","Sie frieren an Staubkugeln fest"],
+["Natur & Wissen","Wann ist auf der Nordhalbkugel der kürzeste Tag des Jahres?","Um den 21. Dezember","Am 1. Dezember","Am 24. Dezember","Am 1. Januar"],
+["Natur & Wissen","Welches Gas entsteht neben Wasserdampf vor allem, wenn eine Kerze brennt?","Kohlenstoffdioxid","Sauerstoff","Stickstoff","Helium"],
+["Natur & Wissen","Woraus bestehen die meisten Haushaltskerzen heute hauptsächlich?","Paraffin","Bienenwachs","Kunststoff","Gummi"],
+["Natur & Wissen","Bei welcher Temperatur gefriert Wasser bei normalem Luftdruck?","0 °C","−10 °C","4 °C","−4 °C"],
+["Natur & Wissen","Warum ist es draußen nach frischem Schneefall so leise?","Die Luft zwischen den Flocken schluckt den Schall","Schnee ist kälter als Luft","Schnee leitet Schall besonders gut","Im Winter singen keine Vögel"],
+["Natur & Wissen","Welche Farbe haben die Haare eines Eisbären, genau betrachtet?","Durchsichtig","Reinweiß","Hellblau","Gelb"],
+["Rechnen","Am 1. Advent brennt eine Kerze, am 2. Advent zwei usw. Wie viele Kerzen brennen an allen vier Adventssonntagen zusammen?","10","8","16","4"],
+["Rechnen","Ein Adventskalender hat 24 Türchen. Wie viel Prozent sind geöffnet, wenn 6 Türchen offen sind?","25 %","6 %","20 %","30 %"],
+["Rechnen","Ein Weihnachtsbaum kostet 45 €. Mit 20 % Rabatt kostet er …","36 €","25 €","40 €","35 €"],
+["Rechnen","Ein Rezept ergibt 40 Plätzchen mit 250 g Butter. Wie viel Butter braucht man für 100 Plätzchen?","625 g","500 g","750 g","1000 g"],
+["Rechnen","Wie viele Tage sind es vom Nikolaustag bis Heiligabend?","18","12","20","24"],
+["Rechnen","Drei Geschenke kosten je 12,50 €. Wie viel kosten sie zusammen?","37,50 €","36,50 €","37,00 €","38,50 €"],
+["Rechnen","Ein Schlitten fliegt mit 900 km/h. Wie weit kommt er in 20 Minuten?","300 km","180 km","450 km","45 km"],
+["Rechnen","Eine Lichterkette hat 120 Lämpchen, 15 % davon sind kaputt. Wie viele leuchten noch?","102","105","18","108"],
+["Rechnen","Beim Wichteln beschenkt jede von 5 Personen jede andere mit genau einem Geschenk. Wie viele Geschenke sind das?","20","10","25","15"],
+["Rechnen","Ein kegelförmiger Baum ist 2 m hoch, unten hat er 0,6 m Radius. Wie groß ist sein Volumen? (V = ⅓ · π · r² · h)","ca. 0,75 m³","ca. 2,26 m³","ca. 0,38 m³","ca. 1,20 m³"],
+["Rechnen","Heiligabend 2026 ist ein Donnerstag. Welcher Wochentag ist Silvester 2026?","Donnerstag","Freitag","Mittwoch","Sonntag"],
+["Rechnen","Ein Lebkuchenherz kostet 4 €, ein Kinderpunsch 3 €. Was zahlen 4 Freunde, wenn jeder beides kauft?","28 €","24 €","21 €","32 €"],
+["Englisch","Wie heißt „Heiligabend“ auf Englisch?","Christmas Eve","Christmas Day","Holy Night","Boxing Day"],
+["Englisch","Was ist ein „wreath“?","Ein Kranz","Ein Schlitten","Ein Rentier","Ein Geschenkband"],
+["Englisch","Was bedeutet „mistletoe“?","Mistel","Zehennagel","Nebel","Strumpf"],
+["Englisch","Wie heißen „Plätzchen“ im amerikanischen Englisch?","cookies","cakes","crackers","muffins"],
+["Englisch","Was ist ein „stocking“ an Weihnachten?","Ein Strumpf für Geschenke","Ein Vorrat an Essen","Ein Schaukelstuhl","Eine Lichterkette"],
+["Englisch","Wie schreibt man „Rentier“ auf Englisch richtig?","reindeer","raindeer","rentdeer","rain-dear"],
+["Englisch","Was bedeutet „to unwrap a present“?","Ein Geschenk auspacken","Ein Geschenk einpacken","Ein Geschenk kaufen","Ein Geschenk verstecken"],
+["Englisch","Was ist „gingerbread“?","Lebkuchen","Ingwertee","Weißbrot","Zuckerstange"],
+["Englisch","Wie heißt die rot-weiß gestreifte Süßigkeit in Form eines Stocks?","candy cane","sugar stick","sweet pole","lolly rod"]
 ];
-const SUBS=["Mathe","Deutsch","Englisch","Biologie","Physik","Chemie","Geschichte","Erdkunde","Politik"];
+const SUBS=["Bräuche","Weltweit","Geschichte","Musik & Film","Backen & Essen","Natur & Wissen","Rechnen","Englisch"];
 const COL=["#e5364a","#2f6fe4","#e8a900","#26a641","#8e4bd6","#13a9be","#ff7a1a","#e0559b"];
 const SHP=['<svg class="shp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 22.5 20.5h-21z" fill="#e5364a" stroke="#fff" stroke-width="1.2"/></svg>',
 '<svg class="shp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 22.5 12 12 22.5 1.5 12z" fill="#2f6fe4" stroke="#fff" stroke-width="1.2"/></svg>',
@@ -402,21 +426,22 @@ const rm=matchMedia("(prefers-reduced-motion: reduce)");
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-let st={screen:"setup",cands:[{solo:true,a:"Mia",b:""},{solo:false,a:"Jonas",b:"Elif"},{solo:true,a:"Noah",b:""}],n:10,t:30,p:"up",subs:SUBS.slice(),sound:true,deck:[],qi:0,phase:"ask",left:30,paused:false,marks:[],scores:[],right:[],gains:null,played:0};
+let st={screen:"setup",cands:[{solo:true,a:"Mia",b:""},{solo:false,a:"Jonas",b:"Elif"},{solo:true,a:"Noah",b:""}],n:10,t:30,p:"up",subs:SUBS.slice(),vol:60,xmas:true,deck:[],qi:0,phase:"ask",left:30,paused:false,marks:[],scores:[],right:[],gains:null,played:0};
 
 const label=i=>{const c=st.cands[i],a=(c.a||"").trim(),b=(c.b||"").trim();if(c.solo)return a||"Kandidat "+(i+1);if(!a&&!b)return "Team "+(i+1);return (a||"Partner 1")+" & "+(b||"Partner 2")};
 const val=k=>st.p==="up"?100*(k+1):100;
-const saveSetup=()=>store.set("wa8-setup",{cands:st.cands,n:st.n,t:st.t,p:st.p,subs:st.subs,sound:st.sound});
+const saveSetup=()=>store.set("wa8-setup",{cands:st.cands,n:st.n,t:st.t,p:st.p,subs:st.subs,vol:st.vol,xmas:st.xmas});
 const pool=()=>Q.map((q,i)=>i).filter(i=>st.subs.includes(Q[i][0]));
 const order=()=>st.cands.map((c,i)=>i).sort((a,b)=>st.scores[b]-st.scores[a]||st.right[b]-st.right[a]||a-b);
 const ranks=o=>{const r={};o.forEach((i,p)=>{r[i]=p&&st.scores[i]===st.scores[o[p-1]]?r[o[p-1]]:p+1});return r};
 
 /* ---------- sound ---------- */
-let ac=null;
-const initAudio=()=>{try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A)ac=new A()}if(ac&&ac.state==="suspended")ac.resume()}catch(e){ac=null}};
-const tone=(f,d,w=0,type="triangle",vol=.16)=>{if(!st.sound||!ac)return;try{const t0=ac.currentTime+w,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(ac.destination);o.start(t0);o.stop(t0+d+.05)}catch(e){}};
+let ac=null,mg=null;
+const setVol=()=>{if(mg)mg.gain.value=1.4*(st.vol/100)**2};
+const initAudio=()=>{try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(A){ac=new A();mg=ac.createGain();mg.connect(ac.destination);setVol()}}if(ac&&ac.state==="suspended")ac.resume()}catch(e){ac=null}};
+const tone=(f,d,w=0,type="triangle",vol=.16)=>{if(!st.vol||!ac||!mg)return;try{const t0=ac.currentTime+w,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(mg);o.start(t0);o.stop(t0+d+.05)}catch(e){}};
 const sTick=s=>tone(s<=3?988:784,.1,0,"square",.05);
-const sChime=()=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.55,i*.08,"triangle",.14));
+const sChime=()=>st.xmas?[1318.5,1568,2093,2637].forEach((f,i)=>tone(f,.9,i*.07,"sine",.12)):[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.55,i*.08,"triangle",.14));
 const sBlip=()=>tone(392,.18,0,"triangle",.1);
 const sDrum=()=>{for(let i=0;i<16;i++)tone(92+i*4,.09,i*.1,"sawtooth",.035)};
 const sFan=()=>{[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,.32,i*.13,"triangle",.17));[523.25,659.25,783.99,1046.5].forEach(f=>tone(f,1.4,.6,"triangle",.09))};
@@ -434,7 +459,7 @@ function renderCands(){
 }
 function renderSettings(){
   document.querySelectorAll(".opts[data-k]").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(st[g.dataset.k])===b.dataset.v)));
-  $("subs").innerHTML=SUBS.map(s=>`<button type="button" data-s="${s}" aria-pressed="${st.subs.includes(s)}">${s}<small>${Q.filter(q=>q[0]===s).length}</small></button>`).join("");
+  $("subs").innerHTML=SUBS.map(s=>`<button type="button" data-s="${esc(s)}" aria-pressed="${st.subs.includes(s)}">${esc(s)}<small>${Q.filter(q=>q[0]===s).length}</small></button>`).join("");
   const p=pool().length;
   $("poolInfo").textContent=`${p} Fragen im Pool. Pro Spiel werden ${Math.min(st.n,p)} zufällig gezogen; kürzlich gestellte Fragen kommen erst später wieder dran.`;
 }
@@ -452,11 +477,11 @@ $("subs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)
 /* ---------- deck ---------- */
 const mk=i=>{const r=Q[i],o=shuffle([0,1,2,3]);return {id:i,f:r[0],q:r[1],o:o.map(k=>r[2+k]),ok:o.indexOf(0)}};
 function makeDeck(){
-  const used=store.get("wa8-used",[]),p=pool();
+  const used=store.get("wa8x-used",[]),p=pool();
   const fresh=shuffle(p.filter(i=>!used.includes(i)));
   const old=p.filter(i=>used.includes(i)).sort((a,b)=>used.indexOf(a)-used.indexOf(b));
   const ids=shuffle(fresh.concat(old).slice(0,st.n));
-  store.set("wa8-used",used.filter(i=>!ids.includes(i)).concat(ids).slice(-Math.floor(Q.length*.75)));
+  store.set("wa8x-used",used.filter(i=>!ids.includes(i)).concat(ids).slice(-Math.floor(Q.length*.75)));
   return ids.map(mk);
 }
 function startGame(){
@@ -487,7 +512,6 @@ function renderPlay(){
   $("qVal").textContent=`${fmt(val(st.qi))} Punkte`;
   $("qText").textContent=q.q;
   $("answers").innerHTML=q.o.map((t,k)=>`<div class="ln"><div class="loz ans${st.phase==="reveal"?(k===q.ok?" ok":" dim"):""}"><div class="in">${SHP[k]}<b>${"ABCD"[k]}:</b><span>${esc(t)}</span></div></div></div>`).join("");
-  $("snd").setAttribute("aria-pressed",st.sound);$("snd").textContent=st.sound?"Ton an":"Ton aus";
   renderCtrl();renderBoard();renderLadder();drawTimer();
 }
 function renderCtrl(){
@@ -517,7 +541,7 @@ function next(){
   st.phase="ask";st.left=st.t;st.paused=false;renderPlay();
 }
 function swapQ(){
-  const inDeck=st.deck.map(d=>d.id),used=store.get("wa8-used",[]);
+  const inDeck=st.deck.map(d=>d.id),used=store.get("wa8x-used",[]);
   const c=pool().filter(i=>!inDeck.includes(i));if(!c.length)return;
   const fresh=c.filter(i=>!used.includes(i)),src=fresh.length?fresh:c;
   st.deck[st.qi]=mk(src[Math.floor(Math.random()*src.length)]);st.left=st.t;renderPlay();
@@ -531,14 +555,13 @@ $("ctrl").addEventListener("click",e=>{
   else if(a==="all"||a==="none"){st.marks=st.cands.map(()=>a==="all");renderCtrl()}
 });
 $("timer").addEventListener("click",togglePause);
-$("snd").addEventListener("click",()=>{st.sound=!st.sound;initAudio();saveSetup();$("snd").setAttribute("aria-pressed",st.sound);$("snd").textContent=st.sound?"Ton an":"Ton aus"});
 let quitArm=0;
 $("quit").addEventListener("click",()=>{
   if(quitArm){clearTimeout(quitArm);quitArm=0;$("quit").textContent="Spiel beenden";st.played=st.qi;toFinal();return}
   $("quit").textContent="Wirklich beenden?";quitArm=setTimeout(()=>{quitArm=0;$("quit").textContent="Spiel beenden"},3000);
 });
 document.addEventListener("keydown",e=>{
-  if(st.screen!=="play")return;
+  if(st.screen!=="play"||$("dlg").open)return;
   const tag=e.target.tagName;if(tag==="INPUT")return;
   if((e.key===" "||e.key==="Enter")&&tag!=="BUTTON"){e.preventDefault();st.phase==="ask"?reveal():next()}
   else if(/^[1-8]$/.test(e.key)&&st.phase==="reveal"){const i=+e.key-1;if(i<st.cands.length){st.marks[i]=!st.marks[i];if(st.marks[i])sBlip();renderCtrl()}}
@@ -598,7 +621,7 @@ function confetti(){
   const cv=$("fx"),ctx=cv.getContext("2d");if(!ctx)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
   cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-  const cols=["#ffc21a","#ffe58a","#ffffff","#e5364a","#2f6fe4","#26a641","#f0b400"];
+  const cols=st.xmas?["#ffc21a","#ffe58a","#ffffff","#dfe8ff","#ffffff","#d94a4a"]:["#ffc21a","#ffe58a","#ffffff","#e5364a","#2f6fe4","#26a641","#f0b400"];
   const ps=Array.from({length:170},(_,i)=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.28,vx:(Math.random()-.5)*14,vy:-Math.random()*13-4,w:6+Math.random()*7,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:cols[i%cols.length]}));
   const t0=performance.now();
   const frame=now=>{
@@ -607,6 +630,56 @@ function confetti(){
     if(el<5200&&st.screen==="final")requestAnimationFrame(frame);else ctx.clearRect(0,0,W,H);
   };
   requestAnimationFrame(frame);
+}
+
+/* ---------- settings & snow ---------- */
+const dlg=$("dlg");let resume=false;
+const syncSet=()=>{$("vol").value=st.vol;$("volV").textContent=st.vol?st.vol+" %":"Aus";$("xm").setAttribute("aria-checked",st.xmas)};
+function openSet(){
+  initAudio();syncSet();
+  if(st.screen==="play"&&st.phase==="ask"&&st.t&&!st.paused){st.paused=true;resume=true;renderCtrl();drawTimer()}
+  try{dlg.showModal()}catch(e){dlg.setAttribute("open","")}
+}
+function closeSet(){
+  if(!dlg.open)return;
+  if(typeof dlg.close==="function")dlg.close();else{dlg.removeAttribute("open");onClose()}
+}
+function onClose(){if(resume&&st.screen==="play"&&st.phase==="ask"){st.paused=false;renderCtrl();drawTimer()}resume=false}
+dlg.addEventListener("close",onClose);
+dlg.addEventListener("click",e=>{if(e.target!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeSet()});
+document.addEventListener("click",e=>{if(e.target.closest("[data-set]"))openSet()});
+$("dX").addEventListener("click",closeSet);
+$("dOk").addEventListener("click",closeSet);
+$("vol").addEventListener("input",()=>{st.vol=+$("vol").value;setVol();syncSet()});
+$("vol").addEventListener("change",()=>{saveSetup();sChime()});
+$("xm").addEventListener("click",()=>{st.xmas=!st.xmas;applyXmas();syncSet();saveSetup()});
+
+const sc=$("snow"),sx=sc.getContext("2d");let flakes=[],sRaf=0,sLast=0,rz=0;
+function drawSnow(){
+  const W=innerWidth,H=innerHeight;sx.clearRect(0,0,W,H);sx.fillStyle="#fff";
+  for(const f of flakes){sx.globalAlpha=f.a;sx.beginPath();sx.arc(f.x,f.y,f.r,0,6.283);sx.fill()}
+  sx.globalAlpha=1;
+}
+function stepSnow(now){
+  const dt=Math.min(.05,(now-sLast)/1000),W=innerWidth,H=innerHeight;sLast=now;
+  for(const f of flakes){f.y+=f.v*dt;f.ph+=dt*.7;f.x+=Math.sin(f.ph)*f.r*5*dt;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}if(f.x<-4)f.x=W+4;else if(f.x>W+4)f.x=-4}
+  drawSnow();sRaf=requestAnimationFrame(stepSnow);
+}
+function snow(on){
+  cancelAnimationFrame(sRaf);sRaf=0;if(!sx)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
+  sc.width=W*dpr;sc.height=H*dpr;sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,W,H);
+  if(!on){flakes=[];return}
+  const n=Math.round(Math.min(110,Math.max(35,W*H/14000)));
+  flakes=Array.from({length:n},()=>{const r=.7+Math.random()**2*2.3;return {x:Math.random()*W,y:Math.random()*H,r,v:10+r*11+Math.random()*8,ph:Math.random()*6.283,a:.22+Math.random()*.5}});
+  if(rm.matches){drawSnow();return}
+  sLast=performance.now();sRaf=requestAnimationFrame(stepSnow);
+}
+addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(st.xmas)snow(true)},150)});
+function applyXmas(){
+  document.documentElement.classList.toggle("xmas",st.xmas);
+  document.querySelectorAll("use[data-emb]").forEach(u=>u.setAttribute("href",st.xmas?"#embx":"#emb"));
+  snow(st.xmas);
 }
 
 /* ---------- screens ---------- */
@@ -619,8 +692,12 @@ function show(animate){
 }
 const start=d=>{
   if(d&&d.screen&&Array.isArray(d.cands)&&(d.screen==="setup"||(Array.isArray(d.deck)&&d.deck.length)))Object.assign(st,d);
-  else{const s=store.get("wa8-setup",null);if(s&&Array.isArray(s.cands)&&s.cands.length){Object.assign(st,s);if(!Array.isArray(st.subs)||!st.subs.length)st.subs=SUBS.slice()}}
-  show(false);
+  else{const s=store.get("wa8-setup",null);if(s&&Array.isArray(s.cands)&&s.cands.length)Object.assign(st,s)}
+  st.subs=(Array.isArray(st.subs)?st.subs:[]).filter(x=>SUBS.includes(x));if(!st.subs.length)st.subs=SUBS.slice();
+  if(typeof st.vol!=="number")st.vol=st.sound===false?0:60;
+  delete st.sound;
+  if(typeof st.xmas!=="boolean")st.xmas=true;
+  applyXmas();show(false);
 };
 window.claude?.hot?.snapshot?.(()=>st);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
