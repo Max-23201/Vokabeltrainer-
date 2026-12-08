@@ -698,8 +698,8 @@ function snow(on){
   const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
   sc.width=W*dpr;sc.height=H*dpr;sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,W,H);
   if(!on){flakes=[];return}
-  const n=Math.round(Math.min(85,Math.max(30,W*H/15000)));
-  flakes=Array.from({length:n},()=>{const r=.7+Math.random()**2*2.2;return {x:Math.random()*W,y:Math.random()*H,r,v:10+r*11+Math.random()*8,ph:Math.random()*6.283,a:.3+Math.random()*.6}});
+  const n=Math.round(Math.min(260,Math.max(90,W*H/4500)));
+  flakes=Array.from({length:n},()=>{const r=.8+Math.random()**2*2.8;return {x:Math.random()*W,y:Math.random()*H,r,v:18+r*14+Math.random()*14,ph:Math.random()*6.283,a:.3+Math.random()*.6}});
   if(rm.matches){drawSnow();return}
   sLast=performance.now();sRaf=requestAnimationFrame(stepSnow);
 }
