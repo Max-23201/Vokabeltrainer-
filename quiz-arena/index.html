@@ -1,226 +1,234 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="xmas">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wissens-Arena Weihnachtsquiz</title>
-<meta name="claude:search" content="Ein Weihnachtsquiz im Stil einer TV-Quizshow für Bildschirm oder Beamer: Kandidaten treten allein oder zu zweit gegeneinander an, die Spielleitung löst jede Frage auf und tippt an, wer richtig lag. 110 Fragen zu Bräuchen, Weihnachten weltweit, Geschichte, Musik und Film, Backen, Natur, Rechnen und Englisch werden zufällig gezogen. Nachtblaue Bühne mit Antwortbalken in Sechseckform, Countdown, Punkteleiter, Siegerehrung mit Konfetti, Einstellungen für Lautstärke und ein Weihnachtsmodus mit leisem Schneefall.">
+<meta name="claude:search" content="Ein ruhig gestaltetes Weihnachtsquiz für Klasse 8 auf iPad, Bildschirm oder Beamer: Kandidaten treten allein oder zu zweit gegeneinander an, die Spielleitung löst jede Frage auf und tippt an, wer richtig lag. Über 100 Weihnachtsfragen aus Mathe, Physik, Chemie, Biologie, Deutsch, Englisch, Geschichte, Erdkunde und Kultur werden zufällig gezogen. Nachtblaue Bühne mit schlichten Sechseck-Antwortfeldern, Countdown, Punktestand, Siegerehrung, Lautstärke-Einstellung und Weihnachtsmodus mit Schneefall, Lichterkette und Tannen.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;700&family=Saira:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE occasion: a TV quiz night in the classroom, shown on the projector
-   IDEA a quiz-show studio: question and answers in lit hexagon bars, a points ladder at the side
-   PICTURE the stage itself: answer bars on light rays with a timer ring, and a podium reveal at the end
-   COLOUR studio night blue, silver lines, gold for value and winners, green for the right answer, four shape colours for answers
-   TYPE Saira Condensed for display, Saira for text
-   LAYOUT stage left with question and 2x2 answers, scores and ladder right; on a phone one column, ladder folded away */
-:root{color-scheme:dark;--bg:#040a26;--deep:#0a1754;--ink:#f3f5ff;--mut:#aab6e3;--line:#7f95d1;--gold:#ffc21a;--gold2:#ffe58a;--ok:#1fb257;--panel:rgba(13,27,92,.74);--edge:rgba(127,149,209,.38)}
+/* VOICE everyday and festive: a calm classroom quiz on an iPad, Christmas without kitsch
+   IDEA a quiet winter night stage: slim hexagon answer plates under a string of lights
+   PICTURE the board itself (question plate, four answers, timer ring), framed by snow, a light garland and firs at the edges
+   COLOUR night #0b1330, white ink, gold #f2c14e for points and winners, green #3fc47a for correct, a touch of red in the lights
+   TYPE Saira throughout, 400 / 600 / 700
+   LAYOUT iPad landscape: board left, scores right, one screen; iPad portrait: board, then a score strip; phone: one column */
+:root{color-scheme:dark;--bg:#0b1330;--card:#121d45;--card2:#172451;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.24);--ink:#f4f6fb;--mut:#9aa6c8;--gold:#f2c14e;--ok:#3fc47a;--top:12px}
 html,body{height:100%;margin:0}
 *{box-sizing:border-box;min-width:0}
-body{background:radial-gradient(120% 80% at 50% -10%,#1d3194 0%,#0a1754 38%,#040a26 78%) fixed,#040a26;color:var(--ink);font:16px/1.5 "Saira",system-ui,sans-serif;overflow-x:clip}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 50% -25%,rgba(150,180,255,.055) 0deg 3deg,transparent 3deg 10deg);-webkit-mask:linear-gradient(#000,transparent 80%);mask:linear-gradient(#000,transparent 80%)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Saira",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+html.xmas{--top:40px}
+html.xmas body{background:linear-gradient(180deg,#0a1230 0%,#0c173d 65%,#10204b 100%) fixed,var(--bg)}
 [hidden]{display:none!important}
-h1,h2,.disp,.tag,kbd{font-family:"Saira Condensed","Arial Narrow",sans-serif}
-button{font:inherit;color:inherit;cursor:pointer}
-button:disabled{opacity:.45;cursor:not-allowed}
-button:focus-visible,input:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
-.scr{position:relative}
-.btn{min-height:48px;padding:9px 22px;border-radius:999px;border:1.5px solid var(--line);background:rgba(10,23,84,.7);font-weight:600;display:inline-flex;align-items:center;gap:10px}
-.btn:hover{border-color:var(--gold2)}
-.btn.sm{min-height:44px;padding:7px 16px;font-size:15px}
-.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold) 52%,#d99a00);color:#231800;border-color:#ffeab0;font-family:"Saira Condensed",sans-serif;font-size:21px;font-weight:700}
-kbd{font-size:13px;font-weight:600;padding:1px 7px;border-radius:5px;background:rgba(35,24,0,.18);border:1px solid rgba(35,24,0,.3)}
-.btn:not(.gold) kbd{background:rgba(255,255,255,.08);border-color:var(--edge)}
-.emb{display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.scr{position:relative;z-index:1}
+.btn{min-height:46px;padding:8px 20px;border-radius:12px;border:1px solid var(--line2);background:transparent;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover{background:rgba(255,255,255,.06)}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1d1606}
+.btn.pri:hover{background:#f6cf6b}
+.btn.sm{min-height:44px;padding:6px 14px;font-size:15px}
+kbd{font:600 12px "Saira",sans-serif;padding:0 6px;border-radius:5px;border:1px solid currentColor;opacity:.55}
+@media(hover:none){kbd{display:none}}
+.gear{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:12px;border:1px solid var(--line2);background:transparent;padding:0}
+.gear:hover{background:rgba(255,255,255,.06)}
+.gear svg{width:22px;height:22px}
+.emb{display:block;flex:none}
 /* setup */
-#setup{max-width:1180px;margin:0 auto;padding:clamp(22px,4vw,48px) max(4vw,16px) 56px}
-.hero{display:flex;align-items:center;gap:clamp(14px,3vw,28px);margin-bottom:28px}
-.hero .emb{width:clamp(80px,12vw,124px);height:auto;flex:none}
-h1{margin:0;font-size:clamp(42px,7vw,72px);line-height:1;letter-spacing:-.01em;font-weight:700;color:var(--gold)}
-.sub{margin:8px 0 0;color:var(--mut);font-size:clamp(16px,1.8vw,19px);max-width:60ch}
-.setgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;align-items:start}
-.panel{background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:20px clamp(16px,2vw,26px) 22px}
-.panel h2{margin:0 0 10px;font-size:28px;font-weight:600;line-height:1.1}
-.cand{display:grid;grid-template-columns:32px auto minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:"d m a b x";gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--edge)}
+#setup{max-width:1080px;margin:0 auto;padding:calc(var(--top) + 16px) max(4vw,20px) 32px}
+.hero{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.hero .emb{width:58px;height:58px}
+h1{margin:0;font-size:clamp(30px,4.2vw,44px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+.sub{margin:2px 0 0;color:var(--mut)}
+.hero .gear{margin-left:auto}
+.setgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:rgba(18,29,69,.7);border:1px solid var(--line);border-radius:16px;padding:16px 20px 18px}
+.panel h2{margin:0 0 4px;font-size:20px;font-weight:600}
+.cand{display:grid;grid-template-columns:28px auto minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:"d m a b x";gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cand:first-child{border-top:0}
 .cand.solo{grid-template-areas:"d m a a x"}
 .cand .dot{grid-area:d}.cand .mode{grid-area:m}.cand .na{grid-area:a}.cand .nb{grid-area:b}.cand .x{grid-area:x}
-.dot{width:30px;height:30px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
-.mode{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}
-.mode button{border:0;background:transparent;min-height:42px;padding:6px 12px;font-size:15px;white-space:nowrap}
-.mode button[aria-pressed=true]{background:var(--gold);color:#231800;font-weight:700}
-input{font:inherit;font-size:16px;color:var(--ink);background:#06103d;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
-input::placeholder{color:#7584b8}
-.x{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--edge);background:transparent;font-size:22px;line-height:1}
+.dot{width:26px;height:26px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
+.mode{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.mode button{border:0;background:transparent;min-height:42px;padding:6px 12px;font-size:15px;white-space:nowrap;color:var(--mut)}
+.mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+input{font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.22);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;min-height:44px;width:100%}
+input::placeholder{color:#6f7ba3}
+.x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:20px;line-height:1;color:var(--mut)}
 #addC{margin-top:8px}
-.note{color:var(--mut);font-size:14px;margin:12px 0 0}
-.field{margin:0 0 18px}
-.lab{display:block;font-weight:600;margin-bottom:8px}
-.opts{display:flex;flex-wrap:wrap;gap:8px}
-.opts button{min-height:44px;padding:6px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-size:15px;white-space:nowrap}
-.opts button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#231800;font-weight:700}
-.opts small{opacity:.75;margin-left:4px}
-.go{display:flex;justify-content:center;margin-top:30px}
-.hexbtn{--cut:26px;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% 50%,calc(100% - var(--cut)) 100%,var(--cut) 100%,0 50%);border:0;padding:16px 72px;background:linear-gradient(180deg,#fff3c4,var(--gold) 50%,#d99a00);color:#231800;font:700 28px/1.1 "Saira Condensed",sans-serif}
-.hexbtn:hover,.hexbtn:focus-visible{background:linear-gradient(180deg,#fff,#ffd75a 50%,#f0b400);outline:0}
-/* lozenges */
-.ln{position:relative;padding:0 12px}
-.ln::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--line);opacity:.7}
-.loz{--cut:24px;position:relative;z-index:1;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% 50%,calc(100% - var(--cut)) 100%,var(--cut) 100%,0 50%);background:linear-gradient(180deg,#eef2ff,#7f95d1 50%,#dfe6ff);padding:2px;height:100%}
-.loz>.in{position:relative;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% 50%,calc(100% - var(--cut)) 100%,var(--cut) 100%,0 50%);background:linear-gradient(180deg,#172c84,#050d36 52%,#0c1c64);height:100%;display:flex;align-items:center;gap:12px;padding:12px calc(var(--cut) + 10px)}
-.loz.q{--cut:40px}
-.q .in{min-height:124px;justify-content:center;text-align:center;font-size:clamp(20px,2.5vw,31px);font-weight:600;line-height:1.25;text-wrap:balance}
-.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px;margin-top:22px}
-.ans .in{min-height:70px;font-size:clamp(16px,1.6vw,21px);line-height:1.25}
-.ans b{color:var(--gold);font-family:"Saira Condensed",sans-serif;font-size:1.15em;flex:none}
-.shp{width:26px;height:26px;flex:none}
-.ans.ok{background:linear-gradient(180deg,#e9fff1,#6fe39d 50%,#d8ffe6)}
-.ans.ok .in{background:linear-gradient(180deg,#3fd57a,#0d8a3b 55%,#1fb257);color:#fff}
-.ans.ok b{color:#fff}
-.ans.ok .in::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:flash .42s ease-in-out 4 alternate}
-.ans.dim{background:linear-gradient(180deg,#56649a,#323d6e 50%,#4d5a8f)}
-.ans.dim .in{background:#070e33;color:rgba(243,245,255,.38)}
-.ans.dim .shp,.ans.dim b{opacity:.35}
-@keyframes flash{to{opacity:.38}}
+.note{color:var(--mut);font-size:14px;margin:10px 0 0}
+.field{margin:12px 0 0}
+.lab{display:block;font-weight:600;margin-bottom:6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--line2);background:transparent;font-size:15px;white-space:nowrap;color:var(--mut)}
+.opts button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.go{display:flex;justify-content:center;margin-top:22px}
+.go .btn{font-size:20px;min-height:56px;padding:10px 48px;border-radius:14px}
+/* plates */
+.loz{--cut:16px;position:relative;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% 50%,calc(100% - var(--cut)) 100%,var(--cut) 100%,0 50%);background:var(--line2);padding:1.5px}
+.answers .loz{height:100%}
+.loz>.in{position:relative;clip-path:polygon(var(--cut) 0,calc(100% - var(--cut)) 0,100% 50%,calc(100% - var(--cut)) 100%,var(--cut) 100%,0 50%);background:var(--card);height:100%;display:flex;align-items:center;gap:12px;padding:8px calc(var(--cut) + 10px)}
+.loz.q{--cut:26px}
+.q .in{min-height:clamp(84px,15vh,132px);justify-content:center;text-align:center;background:var(--card2);font-size:clamp(19px,1.1vw + 1.5vh,30px);font-weight:600;line-height:1.25;text-wrap:balance}
+.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin-top:14px}
+.ans .in{min-height:clamp(52px,9vh,78px);font-size:clamp(16px,.7vw + 1vh,21px);line-height:1.25}
+.lt{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;font-weight:600;font-size:14px;color:var(--gold);flex:none}
+.ans.ok{background:var(--ok)}
+.ans.ok .in{background:#23824f;color:#fff}
+.ans.ok .lt{color:#fff;border-color:rgba(255,255,255,.7)}
+.ans.ok .in::after{content:"";position:absolute;inset:0;background:#fff;opacity:0;animation:flash .4s ease-in-out 4 alternate}
+@keyframes flash{to{opacity:.22}}
+.ans.dim .in{color:rgba(244,246,251,.34)}
+.ans.dim .lt{opacity:.35}
 /* play */
-#play{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:100%}
-.stage{display:flex;flex-direction:column;padding:16px clamp(16px,3vw,40px) 26px}
-.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
-.brand{display:flex;align-items:center;gap:10px;font:700 22px/1 "Saira Condensed",sans-serif;color:var(--gold)}
-.brand .emb{width:38px;height:38px}
-.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tag{border:1.5px solid var(--line);border-radius:999px;padding:3px 14px;font-size:18px;font-weight:600;white-space:nowrap}
-.tag.gold{background:var(--gold);color:#231800;border-color:var(--gold)}
-.tools{display:flex;gap:8px}
-.arena{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;max-width:1120px;margin:0 auto;padding-top:14px}
-.timer{position:relative;z-index:2;width:92px;height:92px;margin:0 auto -18px;border:0;padding:0;background:none;border-radius:50%}
+#play{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 270px;grid-template-rows:auto minmax(0,1fr)}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:var(--top) 20px 0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+.brand .emb{width:34px;height:34px}
+.prog{flex:1;display:flex;gap:4px;min-width:60px}
+.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.prog i.d{background:rgba(255,255,255,.5)}
+.prog i.c{background:var(--gold)}
+.meta{display:flex;gap:6px;align-items:center}
+.tag{padding:2px 10px;border-radius:8px;background:rgba(255,255,255,.07);font-size:15px;white-space:nowrap}
+.tag.val{color:var(--gold);font-weight:700}
+.main{display:flex;flex-direction:column;justify-content:center;padding:8px 20px 14px;min-height:0}
+.qzone{display:flex;flex-direction:column}
+.timer{position:relative;z-index:2;width:64px;height:64px;margin:0 auto -14px;border:0;padding:0;background:var(--bg);border-radius:50%;flex:none}
+html.xmas .timer{background:#0c173b}
 .timer svg{width:100%;height:100%;display:block}
-.timer .trk{fill:#06103d;stroke:rgba(127,149,209,.35);stroke-width:7}
-.timer .bar{fill:none;stroke:var(--gold);stroke-width:7;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .2s linear}
-.timer.low .bar{stroke:#ff4d5e}
-.timer text{fill:var(--ink);font:700 34px "Saira Condensed",sans-serif}
+.timer .trk{fill:none;stroke:var(--line);stroke-width:5}
+.timer .bar{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .2s linear}
+.timer.low .bar{stroke:#ff6b6b}
+.timer text{fill:var(--ink);font:700 30px "Saira",sans-serif}
 .timer.paused text{fill:var(--mut)}
-.ctrl{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:24px;min-height:128px}
-.row2{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
-.ask{margin:0;font:600 22px/1.2 "Saira Condensed",sans-serif;color:var(--gold2)}
-.who{display:flex;align-items:center;gap:10px;min-height:52px;padding:7px 16px 7px 9px;border-radius:14px;border:1.5px solid var(--line);background:rgba(10,23,84,.75);font-weight:600}
-.who .plus{display:none;color:#fff;font-weight:700}
-.who[aria-pressed=true]{background:var(--ok);border-color:#a6f5c5}
+.ctrl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;margin-top:14px;min-height:112px}
+.row2{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.ask{margin:0;font-weight:600;color:var(--mut)}
+.who{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 14px 6px 8px;border-radius:12px;border:1px solid var(--line2);background:transparent;font-weight:600}
+.who .plus{display:none;font-weight:700}
+.who[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#062615}
+.who[aria-pressed=true] .dot{box-shadow:0 0 0 2px rgba(255,255,255,.8)}
 .who[aria-pressed=true] .plus{display:inline}
-.side{background:var(--panel);border-left:1px solid var(--edge);padding:20px 18px;overflow:auto;max-height:100vh;position:sticky;top:0}
-.side h2{margin:0 0 10px;font-size:24px;font-weight:600}
-#board{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:6px}
-#board li{position:relative;display:grid;grid-template-columns:26px 14px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(4,10,38,.55)}
-#board li:first-child{outline:1.5px solid rgba(255,194,26,.6)}
-.rk{color:var(--mut);font-weight:600}
-.pip{width:12px;height:12px;border-radius:50%;background:var(--c)}
-.bn{overflow-wrap:anywhere;line-height:1.25}
-.bn small{display:block;color:var(--mut);font-size:13px}
-.bp{color:var(--gold);font:700 20px "Saira Condensed",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
-.gain{position:absolute;right:10px;top:-10px;font-weight:700;font-size:14px;color:#7dffaf;background:#0b3d22;padding:0 8px;border-radius:99px;animation:pop 2.6s forwards}
-@keyframes pop{0%{opacity:0;transform:translateY(6px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
-#ladder{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-#ladder li{display:flex;justify-content:space-between;padding:2px 12px;border-radius:6px;font:600 17px/1.5 "Saira Condensed",sans-serif;color:var(--mut);font-variant-numeric:tabular-nums}
-#ladder li.done{color:var(--gold2)}
-#ladder li.cur{background:var(--gold);color:#231800}
+.side{grid-row:2;grid-column:2;border-left:1px solid var(--line);padding:16px 18px;overflow:auto}
+.side h2{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--mut)}
+#board{list-style:none;margin:0;padding:0}
+#board li{position:relative;display:grid;grid-template-columns:22px 10px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.rk{color:var(--mut);font-size:14px}
+.pip{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.bn{overflow-wrap:anywhere;line-height:1.25;font-weight:600}
+.bn small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.bp{font-weight:700;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#board li:first-child .bp{color:var(--gold)}
+.gain{position:absolute;right:0;top:-6px;font-weight:700;font-size:13px;color:var(--ok);animation:pop 2.6s forwards}
+@keyframes pop{0%{opacity:0;transform:translateY(5px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 /* final */
-#final{max-width:920px;margin:0 auto;padding:clamp(24px,5vw,56px) max(4vw,16px) 64px;text-align:center}
-#final h2{margin:0;font-size:clamp(38px,6vw,58px);line-height:1.05;color:var(--gold)}
-.lead{margin:6px 0 0;color:var(--mut)}
-#fSub{margin:22px 0 0;min-height:1.3em;font:600 clamp(22px,3vw,30px)/1.3 "Saira Condensed",sans-serif;opacity:0;transition:opacity .6s}
+#final{max-width:760px;margin:0 auto;padding:calc(var(--top) + 20px) max(4vw,20px) 40px;text-align:center}
+#final h2{margin:0;font-size:clamp(30px,4vw,42px);line-height:1.1}
+.lead{margin:4px 0 0;color:var(--mut)}
+#final .gear{position:absolute;top:calc(var(--top) + 8px);right:max(4vw,20px)}
+#fSub{margin:18px 0 0;min-height:1.4em;font-weight:600;font-size:20px;color:var(--mut);opacity:0;transition:opacity .6s}
 #fSub.on{opacity:1}
-.win{margin:14px auto 30px;max-width:640px;padding:22px 24px 24px;border-radius:24px;background:radial-gradient(120% 90% at 50% 0%,rgba(255,194,26,.32),rgba(10,23,84,.9) 62%);border:2px solid var(--gold);opacity:0;transform:scale(.82);transition:opacity .6s,transform .9s cubic-bezier(.2,1.45,.4,1)}
+.win{margin:10px auto 22px;max-width:560px;padding:20px 22px 22px;border-radius:20px;background:var(--card);border:1px solid rgba(242,193,78,.55);opacity:0;transform:scale(.88);transition:opacity .6s,transform .8s cubic-bezier(.2,1.4,.4,1)}
 .win.on{opacity:1;transform:none}
-.win .crown{width:96px;height:77px;margin:0 auto 4px;display:block}
-.wl{margin:0;color:var(--gold2);font:600 22px/1.2 "Saira Condensed",sans-serif}
-.wn{margin:4px 0 6px;font:700 clamp(38px,7vw,70px)/1.05 "Saira Condensed",sans-serif;overflow-wrap:anywhere;text-wrap:balance}
-.wp{margin:0;font:700 30px/1.2 "Saira Condensed",sans-serif;color:var(--gold)}
-.wr{margin:4px 0 0;color:var(--mut)}
-.rank{list-style:none;margin:0;padding:0;display:grid;gap:10px;text-align:left}
-.row{display:grid;grid-template-columns:42px minmax(0,1.1fr) minmax(0,2fr) 96px;align-items:center;gap:14px;padding:12px 18px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);opacity:0;transform:translateY(18px);transition:opacity .5s,transform .5s}
+.win .star{width:48px;height:48px;margin:0 auto 2px;display:block}
+.wl{margin:0;color:var(--gold);font-weight:600}
+.wn{margin:2px 0 4px;font-size:clamp(36px,6vw,58px);line-height:1.05;font-weight:700;overflow-wrap:anywhere;text-wrap:balance}
+.wp{margin:0;font-size:24px;font-weight:700;color:var(--gold)}
+.wr{margin:2px 0 0;color:var(--mut)}
+.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px;text-align:left}
+.row{display:grid;grid-template-columns:36px minmax(0,1.1fr) minmax(0,1.6fr) 80px;align-items:center;gap:14px;padding:10px 16px;border-radius:12px;background:rgba(18,29,69,.75);border:1px solid var(--line);opacity:0;transform:translateY(14px);transition:opacity .5s,transform .5s}
 .row.on{opacity:1;transform:none}
-.pl{font:700 24px "Saira Condensed",sans-serif;color:var(--mut)}
+.pl{font-weight:700;font-size:20px;color:var(--mut)}
 .nm{font-weight:600;line-height:1.25;overflow-wrap:anywhere}
-.nm small{display:block;color:var(--mut);font-weight:400;font-size:14px}
-.bar2{height:14px;border-radius:7px;background:rgba(127,149,209,.2);overflow:hidden}
+.nm small{display:block;color:var(--mut);font-weight:400;font-size:13px}
+.bar2{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .bar2 i{display:block;height:100%;width:0;background:var(--c);border-radius:inherit;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
 .row.on .bar2 i{width:var(--w)}
-.pts{text-align:right;font:700 24px "Saira Condensed",sans-serif;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}
-.fbtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:30px}
-#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
-.scr{z-index:1}
-#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
-html.xmas body{background:radial-gradient(120% 80% at 50% -10%,#1b3474 0%,#0a1a4e 40%,#030a22 80%) fixed,#030a22}
-html.xmas body::before{opacity:.5}
-html.xmas body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:140px;pointer-events:none;background:linear-gradient(transparent,rgba(220,232,255,.08))}
+.pts{text-align:right;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:24px}
+/* Christmas details */
+#snow,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#snow{z-index:0}
+#fx{z-index:50}
+.deco{position:fixed;left:0;width:100%;pointer-events:none;z-index:0}
+#garland{top:0;height:40px}
+#firs{bottom:0;height:90px}
+html:not(.xmas) .deco,html:not(.xmas) #snow{display:none}
+.tw{animation:tw 3.4s ease-in-out infinite alternate}
+@keyframes tw{to{opacity:.35}}
 /* settings */
-.gear{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;border:1.5px solid var(--line);background:rgba(10,23,84,.75);padding:0}
-.gear:hover{border-color:var(--gold2)}
-.gear svg{width:24px;height:24px}
-.hero .gear{margin-left:auto;align-self:flex-start}
-#final .gear{position:absolute;top:clamp(16px,3vw,28px);right:max(4vw,16px)}
-dialog{width:min(440px,calc(100% - 32px));border:1px solid var(--edge);border-radius:18px;background:#0b1754;color:var(--ink);padding:20px 22px 22px}
-dialog::backdrop{background:rgba(2,6,24,.62)}
-.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.dh h2{margin:0;font-size:28px;font-weight:600}
+dialog{width:min(420px,calc(100% - 32px));border:1px solid var(--line2);border-radius:16px;background:#111b42;color:var(--ink);padding:18px 20px 20px}
+dialog::backdrop{background:rgba(2,6,24,.6)}
+.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dh h2{margin:0;font-size:22px;font-weight:600}
 .vrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#volV{color:var(--gold);font:700 20px "Saira Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#volV{color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 input[type=range]{padding:0;border:0;background:none;min-height:44px;accent-color:var(--gold);cursor:pointer}
-.swrow{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:20px 0 22px;padding-top:18px;border-top:1px solid var(--edge)}
-.swrow .note{margin:2px 0 0}
-.sw{position:relative;width:60px;height:34px;flex:none;border-radius:99px;border:1.5px solid var(--line);background:#1c275c;padding:0}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#dfe6ff;transition:transform .2s}
-.sw[aria-checked=true]{background:var(--ok);border-color:#a6f5c5}
-.sw[aria-checked=true]::after{transform:translateX(26px)}
+.swrow{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:16px 0 20px;padding-top:16px;border-top:1px solid var(--line)}
+.swrow .note{margin:0}
+.sw{position:relative;width:56px;height:32px;flex:none;border-radius:99px;border:1px solid var(--line2);background:rgba(255,255,255,.08);padding:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#dfe6ff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--ok);border-color:var(--ok)}
+.sw[aria-checked=true]::after{transform:translateX(24px)}
 .dfoot{display:flex;justify-content:flex-end}
-@media(max-width:980px){#play{grid-template-columns:minmax(0,1fr)}.side{position:static;max-height:none;border-left:0;border-top:1px solid var(--edge)}#ladder,.ladH{display:none}#board{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));margin:0}}
+/* iPad portrait and smaller */
+@media(max-width:980px){
+#play{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.side{grid-row:3;grid-column:1;border-left:0;border-top:1px solid var(--line);padding:10px 20px 14px;overflow:visible}
+.side h2{display:none}
+#board{display:flex;flex-wrap:wrap;gap:4px 22px}
+#board li{display:flex;gap:8px;border:0;padding:4px 0}
+.bn small{display:none}
+.gain{right:auto;left:100%;top:2px;margin-left:4px}
+.brand span{display:none}
+}
 @media(max-width:820px){.setgrid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.answers{grid-template-columns:minmax(0,1fr);row-gap:10px}.loz{--cut:16px}.loz.q{--cut:22px}.q .in{min-height:100px}.ans .in{min-height:58px}.ln{padding:0 6px}.hexbtn{padding:14px 52px;font-size:24px}.brand span{display:none}.row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px 10px}.row .bar2{grid-column:1/-1}}
-@media(max-width:540px){.cand,.cand.solo{grid-template-columns:32px minmax(0,1fr) 44px;grid-template-areas:"d m x" "a a a" "b b b"}.cand.solo{grid-template-areas:"d m x" "a a a"}.mode{justify-self:start}}
+@media(orientation:portrait) and (min-width:700px){.q .in{min-height:min(20vh,210px);font-size:clamp(24px,3.3vw,34px)}.ans .in{min-height:min(10vh,108px);font-size:clamp(18px,2.5vw,24px)}.timer{width:78px;height:78px}.answers{gap:14px 16px;margin-top:18px}.ctrl{margin-top:26px}}
+@media(max-width:600px){
+#play{height:auto;min-height:100%}
+.top{flex-wrap:wrap;padding-left:16px;padding-right:16px}
+.prog{order:5;flex-basis:100%}
+.main{padding:8px 16px 14px}
+.answers{grid-template-columns:minmax(0,1fr);gap:8px}
+.loz{--cut:12px}.loz.q{--cut:18px}
+.row{grid-template-columns:30px minmax(0,1fr) auto;gap:6px 10px}.row .bar2{grid-column:1/-1}
+}
+@media(max-width:540px){.cand,.cand.solo{grid-template-columns:28px minmax(0,1fr) 44px;grid-template-areas:"d m x" "a a a" "b b b"}.cand.solo{grid-template-areas:"d m x" "a a a"}.mode{justify-self:start}.meta .tag:not(.val){display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
-  <defs>
-    <linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#ffc21a"/><stop offset="1" stop-color="#b98100"/></linearGradient>
-  </defs>
   <symbol id="emb" viewBox="0 0 100 100">
-    <polygon points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5" fill="url(#gg)"/>
-    <polygon points="50,3 91,26.5 91,73.5 50,97" fill="#8a5d00" opacity=".25"/>
-    <polygon points="50,10 85,30 85,70 50,90 15,70 15,30" fill="#0a1754"/>
-    <polygon points="50,15 80.5,32.5 80.5,67.5 50,85 19.5,67.5 19.5,32.5" fill="none" stroke="#7f95d1" stroke-width="1.2"/>
-    <text x="50" y="68" text-anchor="middle" font-family="Saira Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="52" fill="url(#gg)">?</text>
+    <polygon points="50,6 88,28 88,72 50,94 12,72 12,28" fill="none" stroke="#f2c14e" stroke-width="6" stroke-linejoin="round"/>
+    <text x="50" y="68" text-anchor="middle" font-family="Saira,sans-serif" font-weight="700" font-size="48" fill="#f2c14e">?</text>
   </symbol>
   <symbol id="embx" viewBox="0 0 100 100">
-    <polygon points="50,3 91,26.5 91,73.5 50,97 9,73.5 9,26.5" fill="url(#gg)"/>
-    <polygon points="50,3 91,26.5 91,73.5 50,97" fill="#8a5d00" opacity=".25"/>
-    <polygon points="50,10 85,30 85,70 50,90 15,70 15,30" fill="#0a1754"/>
-    <polygon points="50,15 80.5,32.5 80.5,67.5 50,85 19.5,67.5 19.5,32.5" fill="none" stroke="#7f95d1" stroke-width="1.2"/>
-    <polygon points="50,27 55.9,43.9 72.8,44.6 59.5,55.1 64.1,71.4 50,62 35.9,71.4 40.5,55.1 27.2,44.6 44.1,43.9" fill="url(#gg)"/>
-    <polygon points="50,27 55.9,43.9 72.8,44.6 59.5,55.1 64.1,71.4 50,62" fill="#8a5d00" opacity=".22"/>
+    <polygon points="50,6 88,28 88,72 50,94 12,72 12,28" fill="none" stroke="#f2c14e" stroke-width="6" stroke-linejoin="round"/>
+    <polygon points="50,27 55.9,43.9 72.8,44.6 59.5,55.1 64.1,71.4 50,62 35.9,71.4 40.5,55.1 27.2,44.6 44.1,43.9" fill="#f2c14e"/>
+  </symbol>
+  <symbol id="star" viewBox="0 0 100 100">
+    <polygon points="50,4 61.8,36.1 96,37.6 69.1,58.9 78.4,91.9 50,73 21.6,91.9 30.9,58.9 4,37.6 38.2,36.1" fill="#f2c14e"/>
   </symbol>
   <symbol id="gear" viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="3.4" stroke-dasharray="3.4 3.355"/>
-    <circle cx="12" cy="12" r="6.3" fill="none" stroke="currentColor" stroke-width="2.6"/>
-  </symbol>
-  <symbol id="crown" viewBox="0 0 100 80">
-    <path d="M8 60 14 20 34 40 50 8 66 40 86 20 92 60Z" fill="url(#gg)"/>
-    <path d="M50 8 66 40 86 20 92 60H50Z" fill="#8a5d00" opacity=".28"/>
-    <rect x="8" y="64" width="84" height="11" rx="3" fill="url(#gg)"/>
-    <circle cx="14" cy="18" r="5" fill="#fff3c4"/><circle cx="50" cy="7" r="5.5" fill="#fff3c4"/><circle cx="86" cy="18" r="5" fill="#fff3c4"/>
-    <circle cx="50" cy="48" r="5" fill="#2f6fe4"/><circle cx="30" cy="52" r="3.5" fill="#e5364a"/><circle cx="70" cy="52" r="3.5" fill="#26a641"/>
+    <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-dasharray="3.4 3.355"/>
+    <circle cx="12" cy="12" r="6.3" fill="none" stroke="currentColor" stroke-width="2.2"/>
   </symbol>
 </svg>
-
 <canvas id="snow" aria-hidden="true"></canvas>
+<svg id="garland" class="deco" aria-hidden="true"></svg>
+<svg id="firs" class="deco" viewBox="0 0 1200 90" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
 
 <main id="setup" class="scr">
   <header class="hero">
-    <svg class="emb" viewBox="0 0 100 100" role="img" aria-label="Emblem"><use data-emb href="#emb"/></svg>
+    <svg class="emb" viewBox="0 0 100 100" aria-hidden="true"><use data-emb href="#embx"/></svg>
     <div>
       <h1>Wissens-Arena</h1>
-      <p class="sub">Das Weihnachtsquiz: allein oder zu zweit gegeneinander. Frage zeigen, Zeit laufen lassen, auflösen und antippen, wer richtig lag. Am Ende gibt es die große Siegerehrung.</p>
+      <p class="sub">Das Weihnachtsquiz für Klasse 8, allein oder zu zweit gegeneinander.</p>
     </div>
     <button type="button" class="gear" data-set aria-label="Einstellungen"><svg aria-hidden="true"><use href="#gear"/></svg></button>
   </header>
@@ -228,59 +236,57 @@ input[type=range]{padding:0;border:0;background:none;min-height:44px;accent-colo
     <section class="panel" aria-labelledby="hK">
       <h2 id="hK">Kandidaten</h2>
       <div id="cands"></div>
-      <button type="button" id="addC" class="btn sm">+ Kandidat hinzufügen</button>
-      <p class="note">Beispielnamen, einfach überschreiben. Bis zu 8 Kandidaten, jeweils allein oder als Zweierteam.</p>
+      <button type="button" id="addC" class="btn sm">+ Kandidat</button>
+      <p class="note">Beispielnamen, einfach überschreiben. Bis zu 8 Kandidaten.</p>
     </section>
     <section class="panel" aria-labelledby="hR">
-      <h2 id="hR">Spielregeln</h2>
-      <div class="field"><span class="lab">Anzahl Fragen</span>
+      <h2 id="hR">Regeln</h2>
+      <div class="field"><span class="lab">Fragen</span>
         <div class="opts" data-k="n"><button type="button" data-v="5">5</button><button type="button" data-v="10">10</button><button type="button" data-v="15">15</button><button type="button" data-v="20">20</button></div></div>
       <div class="field"><span class="lab">Zeit pro Frage</span>
-        <div class="opts" data-k="t"><button type="button" data-v="20">20 s</button><button type="button" data-v="30">30 s</button><button type="button" data-v="45">45 s</button><button type="button" data-v="60">60 s</button><button type="button" data-v="0">Ohne Zeit</button></div></div>
+        <div class="opts" data-k="t"><button type="button" data-v="20">20 s</button><button type="button" data-v="30">30 s</button><button type="button" data-v="45">45 s</button><button type="button" data-v="60">60 s</button><button type="button" data-v="0">Ohne</button></div></div>
       <div class="field"><span class="lab">Punkte</span>
-        <div class="opts" data-k="p"><button type="button" data-v="up">Steigend: 100, 200, 300 …</button><button type="button" data-v="fix">Fest: 100 pro Frage</button></div></div>
-      <div class="field"><span class="lab">Themen</span>
-        <div class="opts" id="subs"></div>
-        <p class="note" id="poolInfo"></p></div>
+        <div class="opts" data-k="p"><button type="button" data-v="up">Steigend: 100, 200, 300</button><button type="button" data-v="fix">Fest: 100 pro Frage</button></div></div>
+      <p class="note" id="poolInfo"></p>
     </section>
   </div>
-  <div class="go"><button type="button" id="start" class="hexbtn">Spiel starten</button></div>
+  <div class="go"><button type="button" id="start" class="btn pri">Spiel starten</button></div>
 </main>
 
 <main id="play" class="scr" hidden>
-  <div class="stage">
-    <div class="top">
-      <div class="brand"><svg class="emb" viewBox="0 0 100 100" aria-hidden="true"><use data-emb href="#emb"/></svg><span>Wissens-Arena</span></div>
-      <div class="meta"><span class="tag" id="qNo">Frage 1 von 10</span><span class="tag" id="qSub">Mathe</span><span class="tag gold" id="qVal">100 Punkte</span></div>
-      <div class="tools"><button type="button" class="btn sm" id="quit">Spiel beenden</button><button type="button" class="gear" data-set aria-label="Einstellungen"><svg aria-hidden="true"><use href="#gear"/></svg></button></div>
-    </div>
-    <div class="arena">
-      <button type="button" class="timer" id="timer" title="Zeit anhalten oder weiterlaufen lassen (P)" aria-label="Countdown, klicken zum Anhalten">
-        <svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="43"/><circle class="bar" id="tBar" cx="50" cy="50" r="43" stroke-dasharray="270.2" stroke-dashoffset="0"/><text id="tNum" x="50" y="62" text-anchor="middle">30</text></svg>
+  <div class="top">
+    <div class="brand"><svg class="emb" viewBox="0 0 100 100" aria-hidden="true"><use data-emb href="#embx"/></svg><span>Wissens-Arena</span></div>
+    <div class="prog" id="prog" aria-hidden="true"></div>
+    <div class="meta"><span class="tag" id="qNo">1 / 10</span><span class="tag" id="qSub">Mathe</span><span class="tag val" id="qVal">100 P</span></div>
+    <button type="button" class="btn sm" id="quit">Beenden</button>
+    <button type="button" class="gear" data-set aria-label="Einstellungen"><svg aria-hidden="true"><use href="#gear"/></svg></button>
+  </div>
+  <div class="main">
+    <div class="qzone">
+      <button type="button" class="timer" id="timer" title="Zeit anhalten oder weiterlaufen lassen (P)" aria-label="Countdown, tippen zum Anhalten">
+        <svg viewBox="0 0 100 100"><circle class="trk" cx="50" cy="50" r="44"/><circle class="bar" id="tBar" cx="50" cy="50" r="44"/><text id="tNum" x="50" y="61" text-anchor="middle">30</text></svg>
       </button>
-      <div class="ln"><div class="loz q"><div class="in" id="qText" aria-live="polite">Frage</div></div></div>
+      <div class="loz q"><div class="in" id="qText" aria-live="polite">Frage</div></div>
       <div class="answers" id="answers"></div>
-      <div class="ctrl" id="ctrl"></div>
     </div>
+    <div class="ctrl" id="ctrl"></div>
   </div>
   <aside class="side">
     <h2>Punktestand</h2>
     <ol id="board"></ol>
-    <h2 class="ladH">Punkteleiter</h2>
-    <ol id="ladder"></ol>
   </aside>
 </main>
 
 <main id="final" class="scr" hidden>
   <button type="button" class="gear" data-set aria-label="Einstellungen"><svg aria-hidden="true"><use href="#gear"/></svg></button>
-  <h2 id="fTitle">Die Auswertung</h2>
+  <h2 id="fTitle">Auswertung</h2>
   <p class="lead" id="fLead">Platz für Platz, von hinten nach vorne.</p>
   <p id="fSub">Und gewonnen hat …</p>
   <div class="win" id="win" aria-live="polite"></div>
   <ol class="rank" id="rank"></ol>
   <div class="fbtns">
     <button type="button" class="btn" id="skip">Überspringen</button>
-    <button type="button" class="btn gold" id="again" hidden>Revanche mit neuen Fragen</button>
+    <button type="button" class="btn pri" id="again" hidden>Revanche mit neuen Fragen</button>
     <button type="button" class="btn" id="home" hidden>Neue Runde einrichten</button>
   </div>
 </main>
@@ -292,146 +298,137 @@ input[type=range]{padding:0;border:0;background:none;min-height:44px;accent-colo
   <input type="range" id="vol" min="0" max="100" step="5" value="60">
   <p class="note">Ganz links ist der Ton aus. Beim Loslassen hörst du eine kurze Probe.</p>
   <div class="swrow">
-    <div><span class="lab" id="xmL">Weihnachtsmodus</span><p class="note">Leiser Schneefall und ein Stern im Emblem.</p></div>
+    <div><span class="lab" id="xmL">Weihnachtsmodus</span><p class="note">Schneefall, Lichterkette und Tannen am Rand.</p></div>
     <button type="button" class="sw" id="xm" role="switch" aria-checked="true" aria-labelledby="xmL"></button>
   </div>
-  <div class="dfoot"><button type="button" class="btn gold" id="dOk">Fertig</button></div>
+  <div class="dfoot"><button type="button" class="btn pri" id="dOk">Fertig</button></div>
 </dialog>
 
 <script>
 {
-// [Thema, Frage, richtige Antwort, falsch, falsch, falsch]
+// [Fach, Frage, richtige Antwort, falsch, falsch, falsch]
 const Q=[
-["Bräuche","Wie viele Kerzen hat ein klassischer Adventskranz?","4","5","6","24"],
-["Bräuche","Wann ist der 1. Advent?","Am vierten Sonntag vor dem 25. Dezember","Immer am 1. Dezember","Am Nikolaustag","Am 11. November"],
-["Bräuche","An welchem Tag ist Nikolaustag?","6. Dezember","24. Dezember","1. Dezember","13. Dezember"],
-["Bräuche","Wie heißt der finstere Begleiter des Nikolaus in vielen Regionen?","Knecht Ruprecht","Rübezahl","Rumpelstilzchen","Hans im Glück"],
-["Bräuche","Wer bringt in Süddeutschland und Österreich traditionell die Geschenke?","Das Christkind","Der Osterhase","Sinterklaas","Die Befana"],
-["Bräuche","Was ist ein Barbarazweig?","Ein Kirschzweig, der am 4.12. geschnitten wird und zu Weihnachten blühen soll","Ein Tannenzweig für den Adventskranz","Ein Zweig, den man an Silvester verbrennt","Ein Mistelzweig über der Haustür"],
-["Bräuche","Aus welchem Gebirge stammen Nussknacker, Räuchermännchen und Schwibbögen?","Erzgebirge","Schwarzwald","Harz","Allgäu"],
-["Bräuche","Was ist ein Räuchermännchen?","Eine Holzfigur, in der eine Räucherkerze glimmt","Ein Lebkuchenmann mit Zuckerguss","Ein Schornsteinfeger als Glücksbringer","Eine Kerze in Form eines Weihnachtsmanns"],
-["Bräuche","Welcher Weihnachtsmarkt gilt mit dem Gründungsjahr 1434 als einer der ältesten Deutschlands?","Der Dresdner Striezelmarkt","Der Nürnberger Christkindlesmarkt","Der Weihnachtsmarkt am Kölner Dom","Der Weihnachtsmarkt am Gendarmenmarkt"],
-["Bräuche","Wie heißt der Gottesdienst in der Nacht von Heiligabend?","Christmette","Firmung","Vesper","Prozession"],
-["Bräuche","Was schreiben die Sternsinger mit Kreide an die Haustür?","C+M+B und die Jahreszahl","Frohe Weihnachten","X+Y+Z","Die Namen der Bewohner"],
-["Bräuche","Was bedeutet „C+M+B“ der Sternsinger auf Lateinisch?","Christus segne dieses Haus","Christus, Maria, Bethlehem","Komm mit uns beten","Kerzen machen Besuch"],
-["Bräuche","Wann ist der Dreikönigstag?","6. Januar","1. Januar","26. Dezember","2. Februar"],
-["Bräuche","Wie viele Türchen hat ein klassischer Adventskalender?","24","25","31","12"],
-["Bräuche","Wer gilt als Erfinder des Adventskranzes (1839 in Hamburg)?","Johann Hinrich Wichern","Martin Luther","Johann Sebastian Bach","Johann Wolfgang von Goethe"],
-["Bräuche","Was zeigt eine Weihnachtskrippe?","Die Geburt Jesu im Stall","Den Weihnachtsmann im Schlitten","Die Weisen beim Abendessen","Einen Weihnachtsmarkt"],
-["Weltweit","Wie heißt der Weihnachtsmann in Frankreich?","Père Noël","Babbo Natale","Joulupukki","Ded Moroz"],
-["Weltweit","Wie heißt Väterchen Frost, der in Russland Geschenke bringt?","Ded Moroz","Père Noël","Joulupukki","Sinterklaas"],
-["Weltweit","In welchem Land bringt die Hexe Befana am 6. Januar Geschenke?","Italien","Spanien","Griechenland","Polen"],
-["Weltweit","In welcher Stadt in Finnland steht das bekannte „Weihnachtsmanndorf“?","Rovaniemi","Helsinki","Oslo","Stockholm"],
-["Weltweit","Wie viele Weihnachtsgesellen (Jólasveinar) bringen in Island Geschenke?","13","1","3","24"],
-["Weltweit","In welchem Land essen viele Familien an Weihnachten frittiertes Hähnchen einer Fast-Food-Kette?","Japan","Mexiko","Kanada","Norwegen"],
-["Weltweit","Welcher Tag ist in Großbritannien der „Boxing Day“?","26. Dezember","24. Dezember","31. Dezember","6. Januar"],
-["Weltweit","Welche Jahreszeit ist an Weihnachten in Australien?","Sommer","Winter","Herbst","Frühling"],
-["Weltweit","Wann feiern orthodoxe Christen in Russland meist Weihnachten?","Am 7. Januar","Am 24. Dezember","Am 1. Dezember","Am 6. Dezember"],
-["Weltweit","Was hängen Kinder in Großbritannien und den USA für Geschenke am Kamin auf?","Strümpfe","Schuhe","Mützen","Handschuhe"],
-["Weltweit","Was ist ein „Christmas Cracker“?","Eine Papierrolle, die beim Auseinanderziehen knallt","Ein Weihnachtskeks mit Ingwer","Ein Nussknacker aus Holz","Ein Feuerwerk an Silvester"],
-["Weltweit","Wie sagt man „Frohe Weihnachten“ auf Spanisch?","¡Feliz Navidad!","Buon Natale!","Joyeux Noël!","God Jul!"],
-["Weltweit","In welcher Sprache wünscht man sich „Buon Natale“?","Italienisch","Spanisch","Portugiesisch","Französisch"],
-["Weltweit","Wer bringt in den Niederlanden am 5. Dezember die Geschenke?","Sinterklaas","Das Christkind","Die Befana","Joulupukki"],
-["Weltweit","Wie sagt man „Frohe Weihnachten“ auf Schwedisch?","God Jul","Feliz Navidad","Hyvää joulua","Wesołych Świąt"],
-["Geschichte","In welcher Stadt wurde Jesus laut Bibel geboren?","Bethlehem","Nazareth","Jerusalem","Rom"],
-["Geschichte","Welche Geschenke brachten die Weisen aus dem Morgenland?","Gold, Weihrauch und Myrrhe","Gold, Silber und Bronze","Brot, Wein und Öl","Wolle, Seide und Leinen"],
-["Geschichte","Was führte die Weisen aus dem Morgenland zur Krippe?","Ein Stern","Ein Engel mit Laterne","Ein Hirte","Eine Landkarte"],
-["Geschichte","Welcher römische Kaiser ordnete laut Lukas-Evangelium die Volkszählung an?","Augustus","Nero","Julius Caesar","Konstantin"],
-["Geschichte","Auf welche historische Person geht der Nikolaus zurück?","Bischof Nikolaus von Myra","Zar Nikolaus II.","Papst Nikolaus I.","Nikolaus Kopernikus"],
-["Geschichte","In welchem heutigen Land lag die Stadt Myra?","Türkei","Italien","Griechenland","Ägypten"],
-["Geschichte","Was bedeutet das lateinische Wort „adventus“?","Ankunft","Abenteuer","Kerze","Warten"],
-["Geschichte","Woher stammt das Wort „Weihnachten“?","Von „geweihte Nächte“","Von „weiße Nächte“","Von „weite Nächte“","Von „Wein-Nächte“"],
-["Geschichte","Welches Naturereignis wurde schon vor dem Christentum im Dezember gefeiert?","Die Wintersonnenwende","Die Tagundnachtgleiche","Die Sommersonnenwende","Die erste Ernte"],
-["Geschichte","Was geschah an Weihnachten 1914 an einigen Stellen der Westfront?","Verfeindete Soldaten legten spontan die Waffen nieder","Der Erste Weltkrieg wurde offiziell beendet","Ein Gottesdienst wurde erstmals im Radio übertragen","Die Front verschob sich bis nach Paris"],
-["Geschichte","Wer wurde am Weihnachtstag des Jahres 800 in Rom zum Kaiser gekrönt?","Karl der Große","Otto der Große","Friedrich Barbarossa","Napoleon"],
-["Geschichte","Hat Coca-Cola den Weihnachtsmann im roten Mantel erfunden?","Nein, rote Darstellungen gab es schon vorher","Ja, in einer Werbung von 1931","Ja, aber nur für Deutschland","Nein, er trug immer einen grünen Mantel"],
-["Geschichte","Welche Namen tragen die Heiligen Drei Könige in der Tradition?","Caspar, Melchior und Balthasar","Peter, Paul und Johannes","Josef, Jakob und Elias","Matthäus, Markus und Lukas"],
-["Geschichte","Wie heißen in der Weihnachtsgeschichte die Eltern von Jesus?","Maria und Josef","Anna und Joachim","Elisabeth und Zacharias","Sara und Abraham"],
-["Musik & Film","Aus welchem Land stammt das Lied „Stille Nacht, heilige Nacht“?","Österreich","Deutschland","Schweiz","England"],
-["Musik & Film","In welchem Jahr wurde „Stille Nacht, heilige Nacht“ zum ersten Mal gesungen?","1818","1718","1888","1918"],
-["Musik & Film","Wie heißt das Rentier mit der roten Nase?","Rudolph","Sven","Bambi","Blitz"],
-["Musik & Film","Wer singt „All I Want for Christmas Is You“?","Mariah Carey","Whitney Houston","Taylor Swift","Céline Dion"],
-["Musik & Film","Welche Band veröffentlichte 1984 den Song „Last Christmas“?","Wham!","Queen","ABBA","Take That"],
-["Musik & Film","Wie heißen die beiden Einbrecher in „Kevin – Allein zu Haus“?","Harry und Marv","Tom und Jerry","Max und Moritz","Bud und Terence"],
-["Musik & Film","Welcher Märchenfilm läuft jedes Jahr zu Weihnachten im deutschen Fernsehen?","Drei Haselnüsse für Aschenbrödel","Der Zauberer von Oz","Die Schöne und das Biest","Peter Pan"],
-["Musik & Film","Wer schrieb „Eine Weihnachtsgeschichte“ mit dem Geizhals Ebenezer Scrooge?","Charles Dickens","William Shakespeare","Mark Twain","J. K. Rowling"],
-["Musik & Film","Wie heißt der grüne Griesgram, der Weihnachten stehlen will?","Der Grinch","Shrek","Hulk","Yoda"],
-["Musik & Film","Wer komponierte das Ballett „Der Nussknacker“?","Pjotr Tschaikowsky","Wolfgang Amadeus Mozart","Ludwig van Beethoven","Johann Strauss"],
-["Musik & Film","Wer komponierte das „Weihnachtsoratorium“?","Johann Sebastian Bach","Georg Friedrich Händel","Joseph Haydn","Felix Mendelssohn"],
-["Musik & Film","Wie geht es weiter? „O Tannenbaum, o Tannenbaum, wie grün sind deine …“","Blätter","Zweige","Nadeln","Äste"],
-["Musik & Film","Wie geht es weiter? „Jingle bells, jingle bells, jingle all …“","the way","the day","night long","around"],
-["Musik & Film","Wie heißt der Schneemann im Film „Die Eiskönigin“?","Olaf","Frosty","Sven","Kristoff"],
-["Musik & Film","Wie geht es weiter? „Leise rieselt der …“","Schnee","Regen","Sand","Tau"],
-["Backen & Essen","Für welches Weihnachtsgebäck ist Nürnberg besonders bekannt?","Lebkuchen","Stollen","Marzipan","Spekulatius"],
-["Backen & Essen","Welche Stadt ist für ihren Christstollen besonders berühmt?","Dresden","Hamburg","München","Köln"],
-["Backen & Essen","Welche Stadt ist besonders für ihr Marzipan bekannt?","Lübeck","Aachen","Bremen","Stuttgart"],
-["Backen & Essen","Woraus besteht Marzipan hauptsächlich?","Mandeln und Zucker","Haselnüssen und Honig","Mehl und Butter","Kakao und Milch"],
-["Backen & Essen","Welches Gewürz ist typisch für Zimtsterne und Spekulatius?","Zimt","Oregano","Paprika","Basilikum"],
-["Backen & Essen","Woraus wird Zimt gewonnen?","Aus der Rinde des Zimtbaums","Aus getrockneten Blüten","Aus gemahlenen Samen","Aus den Wurzeln einer Palme"],
-["Backen & Essen","Welches halbmondförmige Gebäck wird in Vanillezucker gewälzt?","Vanillekipferl","Zimtsterne","Spritzgebäck","Makronen"],
-["Backen & Essen","Welcher Vogel kommt in Großbritannien und den USA traditionell zum Weihnachtsessen auf den Tisch?","Truthahn","Ente","Taube","Fasan"],
-["Backen & Essen","Was gibt es laut Umfragen in Deutschland an Heiligabend am häufigsten zu essen?","Kartoffelsalat mit Würstchen","Pizza","Sushi","Spaghetti Bolognese"],
-["Backen & Essen","Aus welchem Land stammt der Hefekuchen Panettone?","Italien","Frankreich","Spanien","Österreich"],
-["Backen & Essen","Was ist eine „Bûche de Noël“?","Ein Kuchen in Form eines Baumstamms","Eine Weihnachtssuppe","Ein gefüllter Truthahn","Ein Kerzenständer"],
-["Backen & Essen","Welcher Nachtisch gehört in Großbritannien klassisch zum Weihnachtsessen?","Christmas Pudding","Tiramisu","Crème brûlée","Apfelstrudel"],
-["Backen & Essen","Welches Obst liegt traditionell zusammen mit Nüssen auf dem Adventsteller?","Mandarinen","Bananen","Kiwis","Melonen"],
-["Backen & Essen","Was ist Kinderpunsch?","Ein heißes Getränk aus Früchtetee und Saft","Ein kaltes Milchgetränk","Ein Kuchen mit Rosinen","Ein Spiel auf dem Weihnachtsmarkt"],
-["Natur & Wissen","Welcher Baum wird in Deutschland am häufigsten als Weihnachtsbaum verkauft?","Nordmanntanne","Blaufichte","Kiefer","Eibe"],
-["Natur & Wissen","Woran erkennt man eine Tanne?","Ihre Zapfen stehen aufrecht auf den Zweigen","Ihre Zapfen hängen nach unten","Sie verliert im Winter alle Nadeln","Ihre Nadeln wachsen in langen Büscheln"],
-["Natur & Wissen","Wie lange wächst eine Nordmanntanne ungefähr, bis sie 2 Meter hoch ist?","Etwa 10 Jahre","Etwa 1 Jahr","Etwa 3 Jahre","Etwa 50 Jahre"],
-["Natur & Wissen","Aus welchem Land stammt die Pflanze Weihnachtsstern ursprünglich?","Mexiko","Norwegen","China","Australien"],
-["Natur & Wissen","Unter welcher Pflanze küsst man sich in England zu Weihnachten?","Mistel","Efeu","Stechpalme","Tanne"],
-["Natur & Wissen","Was ist bei Rentieren anders als bei den meisten anderen Hirscharten?","Auch die Weibchen tragen ein Geweih","Sie haben keine Hufe","Sie halten Winterschlaf","Sie fressen nur Fleisch"],
-["Natur & Wissen","Wo leben Rentiere in freier Natur?","Im hohen Norden, z. B. in Lappland und Sibirien","In den Alpen","In Afrika","In der Antarktis"],
-["Natur & Wissen","Wie viele Arme hat eine typische Schneeflocke?","6","5","8","4"],
-["Natur & Wissen","Warum haben Schneeflocken ihre typische Form?","Wassermoleküle bilden im Eis ein Sechseck-Gitter","Der Wind schneidet sie zurecht","Sie werden durch Blitze geformt","Sie frieren an Staubkugeln fest"],
-["Natur & Wissen","Wann ist auf der Nordhalbkugel der kürzeste Tag des Jahres?","Um den 21. Dezember","Am 1. Dezember","Am 24. Dezember","Am 1. Januar"],
-["Natur & Wissen","Welches Gas entsteht neben Wasserdampf vor allem, wenn eine Kerze brennt?","Kohlenstoffdioxid","Sauerstoff","Stickstoff","Helium"],
-["Natur & Wissen","Woraus bestehen die meisten Haushaltskerzen heute hauptsächlich?","Paraffin","Bienenwachs","Kunststoff","Gummi"],
-["Natur & Wissen","Bei welcher Temperatur gefriert Wasser bei normalem Luftdruck?","0 °C","−10 °C","4 °C","−4 °C"],
-["Natur & Wissen","Warum ist es draußen nach frischem Schneefall so leise?","Die Luft zwischen den Flocken schluckt den Schall","Schnee ist kälter als Luft","Schnee leitet Schall besonders gut","Im Winter singen keine Vögel"],
-["Natur & Wissen","Welche Farbe haben die Haare eines Eisbären, genau betrachtet?","Durchsichtig","Reinweiß","Hellblau","Gelb"],
-["Rechnen","Am 1. Advent brennt eine Kerze, am 2. Advent zwei usw. Wie viele Kerzen brennen an allen vier Adventssonntagen zusammen?","10","8","16","4"],
-["Rechnen","Ein Adventskalender hat 24 Türchen. Wie viel Prozent sind geöffnet, wenn 6 Türchen offen sind?","25 %","6 %","20 %","30 %"],
-["Rechnen","Ein Weihnachtsbaum kostet 45 €. Mit 20 % Rabatt kostet er …","36 €","25 €","40 €","35 €"],
-["Rechnen","Ein Rezept ergibt 40 Plätzchen mit 250 g Butter. Wie viel Butter braucht man für 100 Plätzchen?","625 g","500 g","750 g","1000 g"],
-["Rechnen","Wie viele Tage sind es vom Nikolaustag bis Heiligabend?","18","12","20","24"],
-["Rechnen","Drei Geschenke kosten je 12,50 €. Wie viel kosten sie zusammen?","37,50 €","36,50 €","37,00 €","38,50 €"],
-["Rechnen","Ein Schlitten fliegt mit 900 km/h. Wie weit kommt er in 20 Minuten?","300 km","180 km","450 km","45 km"],
-["Rechnen","Eine Lichterkette hat 120 Lämpchen, 15 % davon sind kaputt. Wie viele leuchten noch?","102","105","18","108"],
-["Rechnen","Beim Wichteln beschenkt jede von 5 Personen jede andere mit genau einem Geschenk. Wie viele Geschenke sind das?","20","10","25","15"],
-["Rechnen","Ein kegelförmiger Baum ist 2 m hoch, unten hat er 0,6 m Radius. Wie groß ist sein Volumen? (V = ⅓ · π · r² · h)","ca. 0,75 m³","ca. 2,26 m³","ca. 0,38 m³","ca. 1,20 m³"],
-["Rechnen","Heiligabend 2026 ist ein Donnerstag. Welcher Wochentag ist Silvester 2026?","Donnerstag","Freitag","Mittwoch","Sonntag"],
-["Rechnen","Ein Lebkuchenherz kostet 4 €, ein Kinderpunsch 3 €. Was zahlen 4 Freunde, wenn jeder beides kauft?","28 €","24 €","21 €","32 €"],
+["Mathe","Ein Weihnachtsbaum kostet 45 €. Mit 20 % Rabatt kostet er …","36 €","25 €","40 €","35 €"],
+["Mathe","Ein Rezept ergibt 40 Plätzchen mit 250 g Butter. Wie viel Butter braucht man für 100 Plätzchen?","625 g","500 g","750 g","1000 g"],
+["Mathe","Ein Adventskalender hat 24 Türchen. Wie viel Prozent sind offen, wenn 6 Türchen geöffnet sind?","25 %","6 %","20 %","30 %"],
+["Mathe","Am 1. Advent brennt eine Kerze, am 2. Advent zwei usw. Wie viele Kerzen brennen an allen vier Adventssonntagen zusammen?","10","8","16","4"],
+["Mathe","Beim Wichteln beschenkt jede von 5 Personen jede andere mit genau einem Geschenk. Wie viele Geschenke sind das?","20","10","25","15"],
+["Mathe","Ein kegelförmiger Baum ist 2 m hoch, unten hat er 0,6 m Radius. Wie groß ist sein Volumen? (V = ⅓ · π · r² · h)","ca. 0,75 m³","ca. 2,26 m³","ca. 0,38 m³","ca. 1,20 m³"],
+["Mathe","Heiligabend 2026 ist ein Donnerstag. Welcher Wochentag ist Silvester 2026?","Donnerstag","Freitag","Mittwoch","Sonntag"],
+["Mathe","Eine Lichterkette hat 120 Lämpchen, 15 % davon sind kaputt. Wie viele leuchten noch?","102","105","18","108"],
+["Mathe","Ein Schlitten fliegt mit 900 km/h. Wie weit kommt er in 20 Minuten?","300 km","180 km","450 km","45 km"],
+["Mathe","Eine 5 m lange Leiter steht 3 m von der Hauswand entfernt. Wie hoch reicht sie für die Lichterkette?","4 m","2 m","3,5 m","8 m"],
+["Mathe","Ein Stand verlangt 2 € Pfand plus 3 € pro Waffel. Welche Funktion beschreibt den Preis y für x Waffeln?","y = 3x + 2","y = 2x + 3","y = 5x","y = 3x − 2"],
+["Mathe","Tim kauft x Lebkuchenherzen zu je 4 € und zahlt 28 €. Welche Gleichung passt?","4x = 28","x + 4 = 28","28x = 4","x − 4 = 28"],
+["Mathe","In einem Sack liegen 3 rote, 5 goldene und 2 silberne Kugeln. Wie wahrscheinlich ist es, blind eine goldene zu ziehen?","1/2","1/5","3/10","5/3"],
+["Mathe","Ein Weihnachtsbaum kostete letztes Jahr 40 €, jetzt 46 €. Um wie viel Prozent ist der Preis gestiegen?","15 %","6 %","12 %","46 %"],
+["Mathe","Ein quadratisches Geschenk hat die Seitenlänge (a + 2) cm. Wie groß ist seine Fläche?","(a² + 4a + 4) cm²","(a² + 4) cm²","(a² + 2a + 4) cm²","(2a + 4) cm²"],
+["Mathe","Ein Adventskranz hat 30 cm Durchmesser. Wie lang muss ein Band sein, das einmal außen herum reicht?","ca. 94 cm","ca. 60 cm","ca. 47 cm","ca. 707 cm"],
+["Physik","An einer Lichterkette liegen 230 V an, es fließen 0,1 A. Wie groß ist ihre Leistung?","23 W","2300 W","230 W","2,3 W"],
+["Physik","20 gleiche Lämpchen sind in Reihe an 230 V geschaltet. Welche Spannung liegt an jedem Lämpchen?","11,5 V","230 V","20 V","4600 V"],
+["Physik","Warum gehen bei manchen alten Lichterketten alle Lämpchen aus, wenn eines kaputt ist?","Sie sind in Reihe geschaltet","Sie sind parallel geschaltet","Der Strom wird zu stark","Die Spannung steigt an"],
+["Physik","Ein beladener Schlitten hat 500 kg Masse. Wie groß ist seine Gewichtskraft auf der Erde (g ≈ 10 N/kg)?","5000 N","500 N","50 N","50 000 N"],
+["Physik","Warum dreht sich eine Weihnachtspyramide, wenn die Kerzen brennen?","Warme Luft steigt auf und treibt das Flügelrad an","Die Kerzen stoßen Rauch nach unten","Ein Magnet im Fuß zieht das Rad","Das schmelzende Wachs drückt nach oben"],
+["Physik","Warum beschlägt die Brille, wenn man aus der Kälte ins warme Zimmer kommt?","Wasserdampf kondensiert am kalten Glas","Das Glas schmilzt leicht an","Kalte Luft tritt aus dem Glas aus","Die Brille verdunstet Wasser"],
+["Physik","Was gibt die Angabe in Watt auf einer Lichterkette an?","Die Leistung","Die Spannung","Die Stromstärke","Den Widerstand"],
+["Physik","Warum sind LED-Lichterketten sparsamer als alte Glühlämpchen?","Sie wandeln mehr Energie in Licht statt in Wärme um","Sie brauchen gar keinen Strom","Sie haben eine höhere Spannung","Sie leuchten nur halb so hell"],
+["Physik","Warum gleitet ein Schlitten auf Schnee so gut?","Die Reibung zwischen Kufen und Schnee ist gering","Schnee stößt Metall magnetisch ab","Die Schwerkraft ist im Winter kleiner","Kalte Luft schiebt den Schlitten an"],
+["Physik","Ein Lämpchen hat 6 V und 0,5 A. Wie groß ist sein Widerstand?","12 Ω","3 Ω","6,5 Ω","0,08 Ω"],
+["Chemie","Welches Gas entsteht neben Wasserdampf vor allem, wenn eine Kerze brennt?","Kohlenstoffdioxid","Sauerstoff","Stickstoff","Helium"],
+["Chemie","Welcher Stoff aus der Luft wird zum Brennen einer Kerze gebraucht?","Sauerstoff","Stickstoff","Kohlenstoffdioxid","Argon"],
+["Chemie","Was brennt bei einer Kerze eigentlich?","Der Wachsdampf","Nur der Docht","Das feste Wachs","Die Luft um die Flamme"],
+["Chemie","Woraus bestehen die meisten Haushaltskerzen heute hauptsächlich?","Paraffin","Bienenwachs","Kunststoff","Gummi"],
+["Chemie","Was erzeugt die Funken einer Wunderkerze?","Verbrennende Eisenteilchen","Brennender Zucker","Glühender Sand","Elektrische Entladungen"],
+["Chemie","Warum streut man im Winter Salz auf vereiste Wege?","Salz senkt den Gefrierpunkt des Wassers","Salz erwärmt die Luft","Salz macht das Eis härter","Salz verwandelt Eis in Sand"],
+["Chemie","Was passiert, wenn man ein Glas über eine brennende Kerze stülpt?","Sie erlischt, weil der Sauerstoff verbraucht ist","Die Flamme wird größer","Das Wachs schmilzt sofort ganz","Sie brennt unverändert weiter"],
+["Chemie","Welche Formel hat das Gas, das beim Abbrennen der Adventskerzen entsteht?","CO₂","CO","C₂O","H₂"],
+["Chemie","Welcher Stoff im Backpulver setzt beim Plätzchenbacken das Gas frei, das den Teig lockert?","Natron (Natriumhydrogencarbonat)","Kochsalz","Zucker","Stärke"],
+["Biologie","Welcher Baum wird in Deutschland am häufigsten als Weihnachtsbaum verkauft?","Nordmanntanne","Blaufichte","Kiefer","Eibe"],
+["Biologie","Woran erkennt man eine Tanne?","Ihre Zapfen stehen aufrecht auf den Zweigen","Ihre Zapfen hängen nach unten","Sie verliert im Winter alle Nadeln","Ihre Nadeln wachsen in langen Büscheln"],
+["Biologie","Was ist bei Rentieren anders als bei den meisten anderen Hirscharten?","Auch die Weibchen tragen ein Geweih","Sie haben keine Hufe","Sie halten Winterschlaf","Sie fressen nur Fleisch"],
+["Biologie","Warum bleiben Tannen im Winter grün?","Eine Wachsschicht schützt die Nadeln vor Frost und Austrocknung","Sie bilden jeden Herbst neue Nadeln","Schnee färbt die Nadeln grün","Sie brauchen im Winter kein Licht"],
+["Biologie","Die Mistel wächst auf Bäumen und zapft deren Wasser an. Wie nennt man solche Pflanzen?","Halbschmarotzer","Produzenten","Destruenten","Symbionten"],
+["Biologie","Aus welchem Land stammt die Pflanze Weihnachtsstern ursprünglich?","Mexiko","Norwegen","China","Australien"],
+["Biologie","Wie überstehen Eichhörnchen den Winter?","Mit Winterruhe und angelegten Vorräten","Mit Winterstarre wie Frösche","Sie ziehen in den Süden","Sie schlafen durch, ohne aufzuwachen"],
+["Biologie","Nach vielen Plätzchen steigt der Blutzucker. Welches Hormon senkt ihn wieder?","Insulin","Adrenalin","Melatonin","Testosteron"],
+["Biologie","Wo leben Rentiere in freier Natur?","Im hohen Norden, z. B. in Lappland und Sibirien","In den Alpen","In Afrika","In der Antarktis"],
+["Biologie","Welche Farbe haben die Haare eines Eisbären, genau betrachtet?","Sie sind durchsichtig","Reinweiß","Hellblau","Gelb"],
+["Deutsch","„Der Winter klopft an die Tür.“ Welches Stilmittel ist das?","Personifikation","Alliteration","Vergleich","Ellipse"],
+["Deutsch","Welches Stilmittel ist „Funkelnde Flocken fallen“?","Alliteration","Metapher","Personifikation","Hyperbel"],
+["Deutsch","„Der Baum leuchtet wie ein Sternenhimmel.“ Welches Stilmittel ist das?","Vergleich","Metapher","Anapher","Ironie"],
+["Deutsch","Welcher Satz steht im Passiv?","Die Geschenke werden verpackt.","Mama verpackt die Geschenke.","Die Geschenke sind schön.","Wir haben die Geschenke verpackt."],
+["Deutsch","Welcher Satz ist richtig geschrieben?","Ich hoffe, dass es an Weihnachten schneit.","Ich hoffe dass, es an Weihnachten schneit.","Ich hoffe, das es an Weihnachten schneit.","Ich hoffe das es an Weihnachten schneit."],
+["Deutsch","In welchem Fall steht „dem Weihnachtsmann“ in „Ich schreibe dem Weihnachtsmann“?","Dativ","Akkusativ","Genitiv","Nominativ"],
+["Deutsch","Wer schrieb das Gedicht „Knecht Ruprecht“ („Von drauß’ vom Walde komm ich her“)?","Theodor Storm","Johann Wolfgang von Goethe","Friedrich Schiller","Heinrich Heine"],
+["Deutsch","Welche Zeitform ist „Wir hatten den Baum geschmückt“?","Plusquamperfekt","Perfekt","Präteritum","Futur II"],
+["Deutsch","Indirekte Rede: Er sagt, er ___ den Weihnachtsmann gesehen.","habe","hätte","hat","hatte"],
+["Deutsch","Woher stammt das Wort „Weihnachten“?","Von „geweihte Nächte“","Von „weiße Nächte“","Von „weite Nächte“","Von „Wein-Nächte“"],
 ["Englisch","Wie heißt „Heiligabend“ auf Englisch?","Christmas Eve","Christmas Day","Holy Night","Boxing Day"],
 ["Englisch","Was ist ein „wreath“?","Ein Kranz","Ein Schlitten","Ein Rentier","Ein Geschenkband"],
 ["Englisch","Was bedeutet „mistletoe“?","Mistel","Zehennagel","Nebel","Strumpf"],
-["Englisch","Wie heißen „Plätzchen“ im amerikanischen Englisch?","cookies","cakes","crackers","muffins"],
-["Englisch","Was ist ein „stocking“ an Weihnachten?","Ein Strumpf für Geschenke","Ein Vorrat an Essen","Ein Schaukelstuhl","Eine Lichterkette"],
 ["Englisch","Wie schreibt man „Rentier“ auf Englisch richtig?","reindeer","raindeer","rentdeer","rain-dear"],
-["Englisch","Was bedeutet „to unwrap a present“?","Ein Geschenk auspacken","Ein Geschenk einpacken","Ein Geschenk kaufen","Ein Geschenk verstecken"],
-["Englisch","Was ist „gingerbread“?","Lebkuchen","Ingwertee","Weißbrot","Zuckerstange"],
-["Englisch","Wie heißt die rot-weiß gestreifte Süßigkeit in Form eines Stocks?","candy cane","sugar stick","sweet pole","lolly rod"]
+["Englisch","Complete: „Last year we ___ Christmas with our grandparents.“","celebrated","have celebrated","celebrate","are celebrating"],
+["Englisch","Complete: „If it snows on Christmas Eve, we ___ a snowman.“","will build","would build","built","would have built"],
+["Englisch","Complete: „We ___ the tree yet. Let's do it now!“","haven't decorated","didn't decorate","don't decorate","weren't decorating"],
+["Englisch","Passive voice: „Santa delivers the presents.“","The presents are delivered by Santa.","The presents delivered Santa.","The presents is delivered by Santa.","Santa is delivered by the presents."],
+["Englisch","Who wrote „A Christmas Carol“ with the miser Ebenezer Scrooge?","Charles Dickens","William Shakespeare","Mark Twain","J. K. Rowling"],
+["Englisch","Which day is Boxing Day in Great Britain?","26th December","24th December","31st December","6th January"],
+["Englisch","What do children in Britain hang up by the fireplace for presents?","stockings","boots","hats","gloves"],
+["Englisch","Complete: „While we ___ cookies, it started to snow.“","were baking","baked","are baking","have baked"],
+["Geschichte","Was geschah an Weihnachten 1914 an einigen Stellen der Westfront?","Verfeindete Soldaten legten spontan die Waffen nieder","Der Erste Weltkrieg wurde offiziell beendet","Ein Gottesdienst wurde erstmals im Radio übertragen","Die Front verschob sich bis nach Paris"],
+["Geschichte","Wer wurde am Weihnachtstag des Jahres 800 in Rom zum Kaiser gekrönt?","Karl der Große","Otto der Große","Friedrich Barbarossa","Napoleon"],
+["Geschichte","Welcher römische Kaiser ordnete laut Lukas-Evangelium die Volkszählung an?","Augustus","Nero","Julius Caesar","Konstantin"],
+["Geschichte","Auf welche historische Person geht der Nikolaus zurück?","Bischof Nikolaus von Myra","Zar Nikolaus II.","Papst Nikolaus I.","Nikolaus Kopernikus"],
+["Geschichte","Wer gilt als Erfinder des Adventskranzes (1839 in Hamburg)?","Johann Hinrich Wichern","Martin Luther","Johann Sebastian Bach","Johann Wolfgang von Goethe"],
+["Geschichte","Welcher Weihnachtsmarkt gilt mit dem Gründungsjahr 1434 als einer der ältesten Deutschlands?","Der Dresdner Striezelmarkt","Der Nürnberger Christkindlesmarkt","Der Weihnachtsmarkt am Kölner Dom","Der Weihnachtsmarkt am Gendarmenmarkt"],
+["Geschichte","Hat Coca-Cola den Weihnachtsmann im roten Mantel erfunden?","Nein, rote Darstellungen gab es schon vorher","Ja, in einer Werbung von 1931","Ja, aber nur für Deutschland","Nein, er trug immer einen grünen Mantel"],
+["Geschichte","Welches Naturereignis wurde schon vor dem Christentum im Dezember gefeiert?","Die Wintersonnenwende","Die Tagundnachtgleiche","Die Sommersonnenwende","Die erste Ernte"],
+["Geschichte","Martin Luther machte das „Christkind“ zum Gabenbringer. Welchen Heiligen wollte er damit ersetzen?","Den heiligen Nikolaus","Den heiligen Martin","Den heiligen Georg","Den heiligen Petrus"],
+["Geschichte","In welchem Jahr fiel die Berliner Mauer, sodass viele Familien Weihnachten wieder gemeinsam feiern konnten?","1989","1961","1990","1949"],
+["Erdkunde","Welche Jahreszeit ist an Weihnachten in Australien?","Sommer","Winter","Herbst","Frühling"],
+["Erdkunde","Warum ist es an Weihnachten auf der Südhalbkugel warm?","Die Südhalbkugel ist dann zur Sonne geneigt","Dort gibt es mehr Vulkane","Der Äquator verschiebt sich nach Süden","Die Erde dreht sich dort langsamer"],
+["Erdkunde","Wann ist auf der Nordhalbkugel der kürzeste Tag des Jahres?","Um den 21. Dezember","Am 1. Dezember","Am 24. Dezember","Am 1. Januar"],
+["Erdkunde","In welcher Stadt in Finnland steht am Polarkreis das bekannte „Weihnachtsmanndorf“?","Rovaniemi","Helsinki","Oslo","Stockholm"],
+["Erdkunde","Was bedeutet Polarnacht, die man um Weihnachten in Lappland erlebt?","Die Sonne geht den ganzen Tag nicht auf","Es ist den ganzen Tag hell","Es schneit ununterbrochen","Der Mond ist nicht zu sehen"],
+["Erdkunde","Aus welchem Gebirge stammen Nussknacker, Räuchermännchen und Schwibbögen?","Erzgebirge","Schwarzwald","Harz","Allgäu"],
+["Erdkunde","In welchem Bundesland liegt Nürnberg, bekannt für Lebkuchen und Christkindlesmarkt?","Bayern","Baden-Württemberg","Sachsen","Hessen"],
+["Erdkunde","In welchem Bundesland liegt Lübeck, bekannt für Marzipan?","Schleswig-Holstein","Niedersachsen","Hamburg","Mecklenburg-Vorpommern"],
+["Erdkunde","Aus welchem Land stammt der Hefekuchen Panettone?","Italien","Frankreich","Spanien","Österreich"],
+["Erdkunde","In welchem Land essen viele Familien an Weihnachten frittiertes Hähnchen einer Fast-Food-Kette?","Japan","Mexiko","Kanada","Norwegen"],
+["Erdkunde","In welchem heutigen Land lag Myra, die Stadt des heiligen Nikolaus?","Türkei","Italien","Griechenland","Ägypten"],
+["Kultur","Was ist ein Barbarazweig?","Ein Kirschzweig, der am 4.12. geschnitten wird und zu Weihnachten blühen soll","Ein Tannenzweig für den Adventskranz","Ein Zweig, den man an Silvester verbrennt","Ein Mistelzweig über der Haustür"],
+["Kultur","Was bedeutet „C+M+B“ der Sternsinger auf Lateinisch?","Christus segne dieses Haus","Christus, Maria, Bethlehem","Komm mit uns beten","Kerzen machen Besuch"],
+["Kultur","Wann ist der 1. Advent?","Am vierten Sonntag vor dem 25. Dezember","Immer am 1. Dezember","Am Nikolaustag","Am 11. November"],
+["Kultur","Was bedeutet das lateinische Wort „adventus“?","Ankunft","Abenteuer","Kerze","Warten"],
+["Kultur","Wer bringt in den Niederlanden am 5. Dezember die Geschenke?","Sinterklaas","Das Christkind","Die Befana","Joulupukki"],
+["Kultur","In welchem Land bringt die Hexe Befana am 6. Januar Geschenke?","Italien","Spanien","Griechenland","Polen"],
+["Kultur","Wie viele Weihnachtsgesellen (Jólasveinar) bringen in Island Geschenke?","13","1","3","24"],
+["Kultur","Wann feiern orthodoxe Christen in Russland meist Weihnachten?","Am 7. Januar","Am 24. Dezember","Am 1. Dezember","Am 6. Dezember"],
+["Kultur","Aus welchem Land stammt das Lied „Stille Nacht, heilige Nacht“?","Österreich","Deutschland","Schweiz","England"],
+["Kultur","In welchem Jahr wurde „Stille Nacht, heilige Nacht“ zum ersten Mal gesungen?","1818","1718","1888","1918"],
+["Kultur","Wer komponierte das Ballett „Der Nussknacker“?","Pjotr Tschaikowsky","Wolfgang Amadeus Mozart","Ludwig van Beethoven","Johann Strauss"],
+["Kultur","Wer komponierte das „Weihnachtsoratorium“?","Johann Sebastian Bach","Georg Friedrich Händel","Joseph Haydn","Felix Mendelssohn"],
+["Kultur","Welche Band veröffentlichte 1984 den Song „Last Christmas“?","Wham!","Queen","ABBA","Take That"],
+["Kultur","Welcher Märchenfilm läuft jedes Jahr zu Weihnachten im deutschen Fernsehen?","Drei Haselnüsse für Aschenbrödel","Der Zauberer von Oz","Die Schöne und das Biest","Peter Pan"],
+["Kultur","Wie sagt man „Frohe Weihnachten“ auf Schwedisch?","God Jul","Feliz Navidad","Hyvää joulua","Wesołych Świąt"],
+["Kultur","Welche Namen tragen die Heiligen Drei Könige in der Tradition?","Caspar, Melchior und Balthasar","Peter, Paul und Johannes","Josef, Jakob und Elias","Matthäus, Markus und Lukas"],
+["Kultur","Welche Geschenke brachten die Weisen aus dem Morgenland?","Gold, Weihrauch und Myrrhe","Gold, Silber und Bronze","Brot, Wein und Öl","Wolle, Seide und Leinen"],
+["Kultur","Wie heißt der Gottesdienst in der Nacht von Heiligabend?","Christmette","Firmung","Vesper","Prozession"]
 ];
-const SUBS=["Bräuche","Weltweit","Geschichte","Musik & Film","Backen & Essen","Natur & Wissen","Rechnen","Englisch"];
-const COL=["#e5364a","#2f6fe4","#e8a900","#26a641","#8e4bd6","#13a9be","#ff7a1a","#e0559b"];
-const SHP=['<svg class="shp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 22.5 20.5h-21z" fill="#e5364a" stroke="#fff" stroke-width="1.2"/></svg>',
-'<svg class="shp" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5 22.5 12 12 22.5 1.5 12z" fill="#2f6fe4" stroke="#fff" stroke-width="1.2"/></svg>',
-'<svg class="shp" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f0b400" stroke="#fff" stroke-width="1.2"/></svg>',
-'<svg class="shp" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="2" fill="#26a641" stroke="#fff" stroke-width="1.2"/></svg>'];
+const COL=["#e0484d","#4a86e8","#e0a92e","#3fc47a","#a678e0","#33b5c6","#f08a3c","#e86aa6"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n).toLocaleString("de-DE");
 const rm=matchMedia("(prefers-reduced-motion: reduce)");
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const USED="wa8k-used";
 
-let st={screen:"setup",cands:[{solo:true,a:"Mia",b:""},{solo:false,a:"Jonas",b:"Elif"},{solo:true,a:"Noah",b:""}],n:10,t:30,p:"up",subs:SUBS.slice(),vol:60,xmas:true,deck:[],qi:0,phase:"ask",left:30,paused:false,marks:[],scores:[],right:[],gains:null,played:0};
+let st={screen:"setup",cands:[{solo:true,a:"Mia",b:""},{solo:false,a:"Jonas",b:"Elif"},{solo:true,a:"Noah",b:""}],n:10,t:30,p:"up",vol:60,xmas:true,deck:[],qi:0,phase:"ask",left:30,paused:false,marks:[],scores:[],right:[],gains:null,played:0};
 
 const label=i=>{const c=st.cands[i],a=(c.a||"").trim(),b=(c.b||"").trim();if(c.solo)return a||"Kandidat "+(i+1);if(!a&&!b)return "Team "+(i+1);return (a||"Partner 1")+" & "+(b||"Partner 2")};
 const val=k=>st.p==="up"?100*(k+1):100;
-const saveSetup=()=>store.set("wa8-setup",{cands:st.cands,n:st.n,t:st.t,p:st.p,subs:st.subs,vol:st.vol,xmas:st.xmas});
-const pool=()=>Q.map((q,i)=>i).filter(i=>st.subs.includes(Q[i][0]));
+const saveSetup=()=>store.set("wa8-setup",{cands:st.cands,n:st.n,t:st.t,p:st.p,vol:st.vol,xmas:st.xmas});
 const order=()=>st.cands.map((c,i)=>i).sort((a,b)=>st.scores[b]-st.scores[a]||st.right[b]-st.right[a]||a-b);
 const ranks=o=>{const r={};o.forEach((i,p)=>{r[i]=p&&st.scores[i]===st.scores[o[p-1]]?r[o[p-1]]:p+1});return r};
 
@@ -459,9 +456,7 @@ function renderCands(){
 }
 function renderSettings(){
   document.querySelectorAll(".opts[data-k]").forEach(g=>g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(st[g.dataset.k])===b.dataset.v)));
-  $("subs").innerHTML=SUBS.map(s=>`<button type="button" data-s="${esc(s)}" aria-pressed="${st.subs.includes(s)}">${esc(s)}<small>${Q.filter(q=>q[0]===s).length}</small></button>`).join("");
-  const p=pool().length;
-  $("poolInfo").textContent=`${p} Fragen im Pool. Pro Spiel werden ${Math.min(st.n,p)} zufällig gezogen; kürzlich gestellte Fragen kommen erst später wieder dran.`;
+  $("poolInfo").textContent=`${Q.length} Weihnachtsfragen aus Mathe, Physik, Chemie, Biologie, Deutsch, Englisch, Geschichte, Erdkunde und Kultur. Pro Spiel werden ${st.n} zufällig gezogen, kürzlich gestellte kommen erst später wieder.`;
 }
 $("cands").addEventListener("input",e=>{const t=e.target;if(t.dataset.f){st.cands[+t.dataset.i][t.dataset.f]=t.value;saveSetup()}});
 $("cands").addEventListener("click",e=>{
@@ -472,16 +467,15 @@ $("cands").addEventListener("click",e=>{
 });
 $("addC").addEventListener("click",()=>{if(st.cands.length>=8)return;st.cands.push({solo:true,a:"",b:""});renderCands();saveSetup();$("ca"+(st.cands.length-1)).focus()});
 document.querySelectorAll(".opts[data-k]").forEach(g=>g.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=g.dataset.k;st[k]=k==="p"?b.dataset.v:Number(b.dataset.v);renderSettings();saveSetup()}));
-$("subs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const s=b.dataset.s;if(st.subs.includes(s)){if(st.subs.length>1)st.subs=st.subs.filter(x=>x!==s)}else st.subs.push(s);renderSettings();saveSetup()});
 
 /* ---------- deck ---------- */
 const mk=i=>{const r=Q[i],o=shuffle([0,1,2,3]);return {id:i,f:r[0],q:r[1],o:o.map(k=>r[2+k]),ok:o.indexOf(0)}};
 function makeDeck(){
-  const used=store.get("wa8x-used",[]),p=pool();
+  const used=store.get(USED,[]),p=Q.map((q,i)=>i);
   const fresh=shuffle(p.filter(i=>!used.includes(i)));
   const old=p.filter(i=>used.includes(i)).sort((a,b)=>used.indexOf(a)-used.indexOf(b));
   const ids=shuffle(fresh.concat(old).slice(0,st.n));
-  store.set("wa8x-used",used.filter(i=>!ids.includes(i)).concat(ids).slice(-Math.floor(Q.length*.75)));
+  store.set(USED,used.filter(i=>!ids.includes(i)).concat(ids).slice(-Math.floor(Q.length*.75)));
   return ids.map(mk);
 }
 function startGame(){
@@ -493,7 +487,7 @@ function startGame(){
 $("start").addEventListener("click",startGame);
 
 /* ---------- play ---------- */
-const CIRC=2*Math.PI*43;
+const CIRC=2*Math.PI*44;
 function drawTimer(){
   const el=$("timer");
   if(!st.t){el.hidden=true;return}
@@ -507,29 +501,26 @@ function drawTimer(){
 }
 function renderPlay(){
   const q=st.deck[st.qi],N=st.deck.length;
-  $("qNo").textContent=`Frage ${st.qi+1} von ${N}`;
+  $("qNo").textContent=`${st.qi+1} / ${N}`;
   $("qSub").textContent=q.f;
   $("qVal").textContent=`${fmt(val(st.qi))} Punkte`;
   $("qText").textContent=q.q;
-  $("answers").innerHTML=q.o.map((t,k)=>`<div class="ln"><div class="loz ans${st.phase==="reveal"?(k===q.ok?" ok":" dim"):""}"><div class="in">${SHP[k]}<b>${"ABCD"[k]}:</b><span>${esc(t)}</span></div></div></div>`).join("");
-  renderCtrl();renderBoard();renderLadder();drawTimer();
+  $("prog").innerHTML=st.deck.map((d,k)=>`<i class="${k<st.qi?"d":k===st.qi?"c":""}"></i>`).join("");
+  $("answers").innerHTML=q.o.map((t,k)=>`<div class="loz ans${st.phase==="reveal"?(k===q.ok?" ok":" dim"):""}"><div class="in"><span class="lt">${"ABCD"[k]}</span><span>${esc(t)}</span></div></div>`).join("");
+  renderCtrl();renderBoard();drawTimer();
 }
 function renderCtrl(){
   const v=fmt(val(st.qi)),last=st.qi>=st.deck.length-1;
   $("ctrl").innerHTML=st.phase==="ask"
-  ?`<div class="row2"><button type="button" class="btn gold" data-a="rev">Auflösen <kbd>Leertaste</kbd></button>${st.t?`<button type="button" class="btn" data-a="pause">${st.paused?"Zeit weiterlaufen lassen":"Zeit anhalten"} <kbd>P</kbd></button>`:""}<button type="button" class="btn" data-a="swap">Andere Frage</button></div>`
+  ?`<div class="row2"><button type="button" class="btn pri" data-a="rev">Auflösen <kbd>Leertaste</kbd></button>${st.t?`<button type="button" class="btn" data-a="pause">${st.paused?"Weiterlaufen lassen":"Zeit anhalten"}</button>`:""}<button type="button" class="btn" data-a="swap">Andere Frage</button></div>`
   :`<p class="ask">Wer hatte die richtige Antwort?</p>
    <div class="row2">${st.cands.map((c,i)=>`<button type="button" class="who" data-w="${i}" aria-pressed="${!!st.marks[i]}" style="--c:${COL[i%8]}"><span class="dot">${i+1}</span><span>${esc(label(i))}</span><span class="plus">+${v}</span></button>`).join("")}</div>
-   <div class="row2"><button type="button" class="btn sm" data-a="all">Alle richtig</button><button type="button" class="btn sm" data-a="none">Keiner</button><button type="button" class="btn gold" data-a="next">${last?"Zur Auswertung":"Punkte vergeben und weiter"} <kbd>Leertaste</kbd></button></div>`;
+   <div class="row2"><button type="button" class="btn sm" data-a="all">Alle</button><button type="button" class="btn sm" data-a="none">Keiner</button><button type="button" class="btn pri" data-a="next">${last?"Zur Auswertung":"Punkte vergeben und weiter"} <kbd>Leertaste</kbd></button></div>`;
 }
 function renderBoard(){
   const o=order(),r=ranks(o);
-  $("board").innerHTML=o.map(i=>`<li style="--c:${COL[i%8]}"><span class="rk">${r[i]}.</span><span class="pip"></span><span class="bn">${esc(label(i))}<small>${st.right[i]} richtig${st.cands[i].solo?"":" · zu zweit"}</small></span><b class="bp">${fmt(st.scores[i])}</b>${st.gains&&st.gains[i]?`<span class="gain">+${fmt(st.gains[i])}</span>`:""}</li>`).join("");
+  $("board").innerHTML=o.map(i=>`<li style="--c:${COL[i%8]}"><span class="rk">${r[i]}.</span><span class="pip"></span><span class="bn">${esc(label(i))}<small>${st.right[i]} richtig${st.cands[i].solo?"":", Team"}</small></span><b class="bp">${fmt(st.scores[i])}</b>${st.gains&&st.gains[i]?`<span class="gain">+${fmt(st.gains[i])}</span>`:""}</li>`).join("");
   st.gains=null;
-}
-function renderLadder(){
-  let h="";for(let k=st.deck.length-1;k>=0;k--)h+=`<li class="${k===st.qi?"cur":k<st.qi?"done":""}"><span>${k+1}</span><span>${fmt(val(k))}</span></li>`;
-  $("ladder").innerHTML=h;
 }
 function reveal(){if(st.phase!=="ask")return;st.phase="reveal";st.marks=st.cands.map(()=>false);sChime();renderPlay()}
 function next(){
@@ -541,8 +532,8 @@ function next(){
   st.phase="ask";st.left=st.t;st.paused=false;renderPlay();
 }
 function swapQ(){
-  const inDeck=st.deck.map(d=>d.id),used=store.get("wa8x-used",[]);
-  const c=pool().filter(i=>!inDeck.includes(i));if(!c.length)return;
+  const inDeck=st.deck.map(d=>d.id),used=store.get(USED,[]);
+  const c=Q.map((q,i)=>i).filter(i=>!inDeck.includes(i));if(!c.length)return;
   const fresh=c.filter(i=>!used.includes(i)),src=fresh.length?fresh:c;
   st.deck[st.qi]=mk(src[Math.floor(Math.random()*src.length)]);st.left=st.t;renderPlay();
 }
@@ -557,8 +548,8 @@ $("ctrl").addEventListener("click",e=>{
 $("timer").addEventListener("click",togglePause);
 let quitArm=0;
 $("quit").addEventListener("click",()=>{
-  if(quitArm){clearTimeout(quitArm);quitArm=0;$("quit").textContent="Spiel beenden";st.played=st.qi;toFinal();return}
-  $("quit").textContent="Wirklich beenden?";quitArm=setTimeout(()=>{quitArm=0;$("quit").textContent="Spiel beenden"},3000);
+  if(quitArm){clearTimeout(quitArm);quitArm=0;$("quit").textContent="Beenden";st.played=st.qi;toFinal();return}
+  $("quit").textContent="Wirklich?";quitArm=setTimeout(()=>{quitArm=0;$("quit").textContent="Beenden"},3000);
 });
 document.addEventListener("keydown",e=>{
   if(st.screen!=="play"||$("dlg").open)return;
@@ -591,11 +582,11 @@ function renderFinal(animate){
   seq.forEach(clearTimeout);seq=[];
   const n=st.cands.length,o=order(),r=ranks(o),max=st.scores[o[0]],wins=o.filter(i=>st.scores[i]===max);
   const rest=n===1?[]:o.filter(i=>!wins.includes(i)),played=st.played;
-  $("fTitle").textContent=n===1?"Dein Ergebnis":"Die Auswertung";
+  $("fTitle").textContent=n===1?"Dein Ergebnis":"Auswertung";
   $("fLead").textContent=n===1?`${played} Fragen gespielt.`:rest.length?"Platz für Platz, von hinten nach vorne.":"Alle liegen gleichauf.";
   $("fSub").textContent=n===1?"Du hast geschafft …":wins.length>1?"Und an der Spitze stehen …":"Und gewonnen hat …";
   const w=wins[0];
-  $("win").innerHTML=`<svg class="crown" viewBox="0 0 100 80" aria-hidden="true"><use href="#crown"/></svg>
+  $("win").innerHTML=`<svg class="star" viewBox="0 0 100 100" aria-hidden="true"><use href="#star"/></svg>
    <p class="wl">${n===1?"Ergebnis":wins.length>1?"Gleichstand auf Platz 1":"Platz 1"}</p>
    <p class="wn">${wins.map(i=>esc(label(i))).join("<br>")}</p>
    <p class="wp"><span data-v="${max}">0</span> Punkte</p>
@@ -604,7 +595,7 @@ function renderFinal(animate){
   const rows=[...$("rank").children],winEl=$("win"),sub=$("fSub");
   const done=()=>{$("skip").hidden=true;$("again").hidden=false;$("home").hidden=false};
   const showAll=()=>{seq.forEach(clearTimeout);seq=[];rows.forEach(x=>{x.classList.add("on");const p=x.querySelector(".pts");p.textContent=fmt(p.dataset.v)});sub.classList.add("on");winEl.classList.add("on");const p=winEl.querySelector("[data-v]");p.textContent=fmt(p.dataset.v);done()};
-  $("skip").onclick=()=>{showAll()};
+  $("skip").onclick=showAll;
   rows.forEach(x=>x.classList.remove("on"));sub.classList.remove("on");winEl.classList.remove("on");
   $("skip").hidden=false;$("again").hidden=true;$("home").hidden=true;
   if(!animate||rm.matches){showAll();return}
@@ -621,18 +612,18 @@ function confetti(){
   const cv=$("fx"),ctx=cv.getContext("2d");if(!ctx)return;
   const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
   cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
-  const cols=st.xmas?["#ffc21a","#ffe58a","#ffffff","#dfe8ff","#ffffff","#d94a4a"]:["#ffc21a","#ffe58a","#ffffff","#e5364a","#2f6fe4","#26a641","#f0b400"];
-  const ps=Array.from({length:170},(_,i)=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.28,vx:(Math.random()-.5)*14,vy:-Math.random()*13-4,w:6+Math.random()*7,h:4+Math.random()*5,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:cols[i%cols.length]}));
+  const cols=st.xmas?["#f2c14e","#ffe7a3","#ffffff","#dfe8ff","#e0484d","#3fc47a"]:["#f2c14e","#ffe7a3","#ffffff","#4a86e8","#3fc47a","#e0484d"];
+  const ps=Array.from({length:150},(_,i)=>({x:W/2+(Math.random()-.5)*W*.3,y:H*.3,vx:(Math.random()-.5)*13,vy:-Math.random()*12-4,w:5+Math.random()*6,h:4+Math.random()*4,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:cols[i%cols.length]}));
   const t0=performance.now();
   const frame=now=>{
     const el=now-t0;ctx.clearRect(0,0,W,H);
-    ps.forEach(p=>{p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-el/5200);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r)));ctx.restore()});
-    if(el<5200&&st.screen==="final")requestAnimationFrame(frame);else ctx.clearRect(0,0,W,H);
+    ps.forEach(p=>{p.vy+=.28;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-el/5000);ctx.fillStyle=p.c;ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h*Math.abs(Math.cos(p.r)));ctx.restore()});
+    if(el<5000&&st.screen==="final")requestAnimationFrame(frame);else ctx.clearRect(0,0,W,H);
   };
   requestAnimationFrame(frame);
 }
 
-/* ---------- settings & snow ---------- */
+/* ---------- settings ---------- */
 const dlg=$("dlg");let resume=false;
 const syncSet=()=>{$("vol").value=st.vol;$("volV").textContent=st.vol?st.vol+" %":"Aus";$("xm").setAttribute("aria-checked",st.xmas)};
 function openSet(){
@@ -640,11 +631,8 @@ function openSet(){
   if(st.screen==="play"&&st.phase==="ask"&&st.t&&!st.paused){st.paused=true;resume=true;renderCtrl();drawTimer()}
   try{dlg.showModal()}catch(e){dlg.setAttribute("open","")}
 }
-function closeSet(){
-  if(!dlg.open)return;
-  if(typeof dlg.close==="function")dlg.close();else{dlg.removeAttribute("open");onClose()}
-}
 function onClose(){if(resume&&st.screen==="play"&&st.phase==="ask"){st.paused=false;renderCtrl();drawTimer()}resume=false}
+function closeSet(){if(!dlg.open)return;if(typeof dlg.close==="function")dlg.close();else{dlg.removeAttribute("open");onClose()}}
 dlg.addEventListener("close",onClose);
 dlg.addEventListener("click",e=>{if(e.target!==dlg)return;const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeSet()});
 document.addEventListener("click",e=>{if(e.target.closest("[data-set]"))openSet()});
@@ -654,6 +642,7 @@ $("vol").addEventListener("input",()=>{st.vol=+$("vol").value;setVol();syncSet()
 $("vol").addEventListener("change",()=>{saveSetup();sChime()});
 $("xm").addEventListener("click",()=>{st.xmas=!st.xmas;applyXmas();syncSet();saveSetup()});
 
+/* ---------- Christmas details ---------- */
 const sc=$("snow"),sx=sc.getContext("2d");let flakes=[],sRaf=0,sLast=0,rz=0;
 function drawSnow(){
   const W=innerWidth,H=innerHeight;sx.clearRect(0,0,W,H);sx.fillStyle="#fff";
@@ -670,12 +659,37 @@ function snow(on){
   const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
   sc.width=W*dpr;sc.height=H*dpr;sx.setTransform(dpr,0,0,dpr,0,0);sx.clearRect(0,0,W,H);
   if(!on){flakes=[];return}
-  const n=Math.round(Math.min(110,Math.max(35,W*H/14000)));
-  flakes=Array.from({length:n},()=>{const r=.7+Math.random()**2*2.3;return {x:Math.random()*W,y:Math.random()*H,r,v:10+r*11+Math.random()*8,ph:Math.random()*6.283,a:.22+Math.random()*.5}});
+  const n=Math.round(Math.min(85,Math.max(30,W*H/15000)));
+  flakes=Array.from({length:n},()=>{const r=.7+Math.random()**2*2.2;return {x:Math.random()*W,y:Math.random()*H,r,v:10+r*11+Math.random()*8,ph:Math.random()*6.283,a:.2+Math.random()*.5}});
   if(rm.matches){drawSnow();return}
   sLast=performance.now();sRaf=requestAnimationFrame(stepSnow);
 }
-addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(st.xmas)snow(true)},150)});
+function buildGarland(){
+  const W=innerWidth,n=Math.max(4,Math.round(W/170)),sw=W/n,top=2,cy=top+26,cols=["#f2c14e","#e0484d","#3fc47a","#fff1cf"];
+  let d=`M0 ${top}`,b="",k=0;
+  for(let i=0;i<n;i++){
+    const x0=i*sw,x1=x0+sw,cx=x0+sw/2;d+=` Q${cx.toFixed(1)} ${cy} ${x1.toFixed(1)} ${top}`;
+    for(const t of [.22,.5,.78]){
+      const u=1-t,x=u*u*x0+2*u*t*cx+t*t*x1,y=u*u*top+2*u*t*cy+t*t*top,c=cols[k%4];
+      b+=`<g${k%3===1?` class="tw" style="animation-delay:${(k*.9%3.4).toFixed(1)}s"`:""}><circle cx="${x.toFixed(1)}" cy="${(y+8).toFixed(1)}" r="9" fill="${c}" opacity=".14"/><rect x="${(x-1.7).toFixed(1)}" y="${y.toFixed(1)}" width="3.4" height="3" rx="1" fill="#7d87a8"/><ellipse cx="${x.toFixed(1)}" cy="${(y+8).toFixed(1)}" rx="3.1" ry="4.4" fill="${c}"/></g>`;k++;
+    }
+  }
+  const g=$("garland");g.setAttribute("viewBox",`0 0 ${W} 40`);
+  g.innerHTML=`<path d="${d}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.2"/>${b}`;
+}
+function buildFirs(){
+  let s=48271;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  const tree=(x,h,B,fill,cap)=>{const w=h*.6,T=B-h,f=v=>v.toFixed(1);
+    const p=`M${f(x)} ${f(T)}L${f(x+w*.3)} ${f(T+h*.34)}L${f(x+w*.17)} ${f(T+h*.34)}L${f(x+w*.42)} ${f(T+h*.66)}L${f(x+w*.26)} ${f(T+h*.66)}L${f(x+w*.5)} ${f(B-h*.08)}L${f(x-w*.5)} ${f(B-h*.08)}L${f(x-w*.26)} ${f(T+h*.66)}L${f(x-w*.42)} ${f(T+h*.66)}L${f(x-w*.17)} ${f(T+h*.34)}L${f(x-w*.3)} ${f(T+h*.34)}Z`;
+    return `<path d="${p}" fill="${fill}"/><rect x="${f(x-w*.06)}" y="${f(B-h*.08)}" width="${f(w*.12)}" height="${f(h*.08+3)}" fill="${fill}"/>`+(cap?`<path d="M${f(x)} ${f(T)}L${f(x+w*.17)} ${f(T+h*.2)}Q${f(x)} ${f(T+h*.15)} ${f(x-w*.17)} ${f(T+h*.2)}Z" fill="${cap}"/>`:"");};
+  let back="",front="";
+  for(const [a,z] of [[10,300],[900,1190]]){
+    for(let i=0;i<7;i++)back+=tree(a+rnd()*(z-a),24+rnd()*16,84,"rgba(255,255,255,.035)",0);
+    for(let i=0;i<4;i++)front+=tree(a+20+rnd()*(z-a-40),40+rnd()*24,86,"rgba(255,255,255,.065)","rgba(255,255,255,.22)");
+  }
+  $("firs").innerHTML=back+front+`<path d="M0 83Q150 76 300 81T600 83T900 80T1200 82V90H0Z" fill="rgba(235,242,255,.09)"/>`;
+}
+addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{buildGarland();if(st.xmas)snow(true)},150)});
 function applyXmas(){
   document.documentElement.classList.toggle("xmas",st.xmas);
   document.querySelectorAll("use[data-emb]").forEach(u=>u.setAttribute("href",st.xmas?"#embx":"#emb"));
@@ -693,11 +707,10 @@ function show(animate){
 const start=d=>{
   if(d&&d.screen&&Array.isArray(d.cands)&&(d.screen==="setup"||(Array.isArray(d.deck)&&d.deck.length)))Object.assign(st,d);
   else{const s=store.get("wa8-setup",null);if(s&&Array.isArray(s.cands)&&s.cands.length)Object.assign(st,s)}
-  st.subs=(Array.isArray(st.subs)?st.subs:[]).filter(x=>SUBS.includes(x));if(!st.subs.length)st.subs=SUBS.slice();
   if(typeof st.vol!=="number")st.vol=st.sound===false?0:60;
-  delete st.sound;
+  delete st.sound;delete st.subs;
   if(typeof st.xmas!=="boolean")st.xmas=true;
-  applyXmas();show(false);
+  buildGarland();buildFirs();applyXmas();show(false);
 };
 window.claude?.hot?.snapshot?.(()=>st);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
