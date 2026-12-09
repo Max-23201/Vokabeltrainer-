@@ -504,28 +504,25 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&ac&&ac.st
 const SEMI={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const hz=n=>{const m=/^([A-G])([#b]?)(\d)$/.exec(n);return 440*2**((SEMI[m[1]]+(m[2]==="#"?1:m[2]==="b"?-1:0)+12*(+m[3]+1)-69)/12)};
 function flute(t,f,d,v,dst){
-  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.07);
-  g.gain.setValueAtTime(v*.88,t+Math.max(.08,d-.14));g.gain.linearRampToValueAtTime(.0001,t+d);
-  const lf=ac.createOscillator(),lg=ac.createGain();lf.frequency.value=5.2;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(8,t+Math.min(.5,d));lf.connect(lg);
-  for(const [m,a] of [[1,1],[2,.2],[3,.06]]){const o=ac.createOscillator(),ga=ac.createGain();o.frequency.value=f*m;ga.gain.value=a;lg.connect(o.detune);o.connect(ga);ga.connect(g);o.start(t);o.stop(t+d+.05)}
-  lf.start(t);lf.stop(t+d+.05);g.connect(dst);
+  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);
+  g.gain.exponentialRampToValueAtTime(v*.35,t+Math.min(d,.5));g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(d,.6)+.35);
+  const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2200;lp.connect(g);g.connect(dst);
+  for(const [m,a] of [[1,1],[2,.22],[3,.05]]){const o=ac.createOscillator(),ga=ac.createGain();o.frequency.value=f*m;ga.gain.value=a;o.connect(ga);ga.connect(lp);o.start(t);o.stop(t+Math.max(d,.6)+.4)}
 }
-function pad(t,notes,d,v,dst,cut=1100){
-  const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=cut;lp.Q.value=.3;
-  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.35);
-  g.gain.setValueAtTime(v,t+Math.max(.36,d-.25));g.gain.linearRampToValueAtTime(.0001,t+d+.25);lp.connect(g);g.connect(dst);
-  for(const n of notes)for(const dt of [-6,6]){const o=ac.createOscillator();o.type="sawtooth";o.frequency.value=hz(n);o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+d+.3)}
+function pad(t,notes,d,v,dst,cut=800){
+  const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=cut;lp.Q.value=.2;
+  const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.8);
+  g.gain.setValueAtTime(v,t+Math.max(.81,d-.5));g.gain.linearRampToValueAtTime(.0001,t+d+.5);lp.connect(g);g.connect(dst);
+  for(const n of notes)for(const dt of [-4,4]){const o=ac.createOscillator();o.type="triangle";o.frequency.value=hz(n);o.detune.value=dt;o.connect(lp);o.start(t);o.stop(t+d+.6)}
 }
 function pluck(t,f,d,v,dst){
   const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(dst);
   for(const [m,a] of [[1,1],[2,.16]]){const o=ac.createOscillator(),ga=ac.createGain();o.frequency.value=f*m;ga.gain.value=a;o.connect(ga);ga.connect(g);o.start(t);o.stop(t+d+.05)}
 }
 const ok=()=>st.vol&&ac&&mg;
-const CP=["C5","D5","E5","G5","A5"];
-const sClick=()=>{if(!ok())return;const n=performance.now();if(n-lastC<70)return;lastC=n;try{pluck(ac.currentTime+.005,hz(CP[Math.floor(Math.random()*CP.length)]),.2,.13,mg)}catch(e){}};
-const sBlip=()=>{if(!ok())return;try{const t=ac.currentTime+.005;pluck(t,hz("G5"),.18,.12,mg);pluck(t+.07,hz("C6"),.28,.12,mg)}catch(e){}};
-const sTick=s=>{if(!ok())return;try{pluck(ac.currentTime+.005,s<=3?hz("A5"):hz("E5"),.12,.09,mg)}catch(e){}};
-const sChime=()=>{if(!ok())return;try{const t=ac.currentTime+.005;["C5","E5","G5"].forEach((n,i)=>flute(t+i*.09,hz(n),.4,.14,mg))}catch(e){}};
+const sBlip=()=>{};
+const sTick=()=>{};
+const sChime=()=>{if(!ok())return;try{const t=ac.currentTime+.005;["C5","E5","G5"].forEach((n,i)=>flute(t+i*.12,hz(n),.5,.1,mg))}catch(e){}};
 /* suspense: rising strings with faster tremolo, then a cut */
 function sTension(dur=1.6){if(!ok())return;try{
   const t=ac.currentTime+.02,e=t+dur;
@@ -537,34 +534,34 @@ function sTension(dur=1.6){if(!ok())return;try{
 }catch(e){}}
 const sResolve=()=>{if(!ok())return;sChime();try{pad(ac.currentTime+.01,["C4","E4","G4"],1.3,.035,mg)}catch(e){}};
 const sDrum=()=>sTension(1.9);
-const sFan=()=>{if(!ok())return;try{const t=ac.currentTime+.01;["C5","E5","G5","C6"].forEach((n,i)=>flute(t+i*.14,hz(n),i<3?.4:1.6,.15,mg));pad(t,["C4","E4","G4"],2,.04,mg);pad(t+.45,["C4","F4","A4"],1.6,.025,mg)}catch(e){}};
+const sFan=()=>{if(!ok())return;try{const t=ac.currentTime+.01;["C5","E5","G5","C6"].forEach((n,i)=>flute(t+i*.18,hz(n),i<3?.5:1.6,.11,mg));pad(t,["C4","E4","G4"],2,.04,mg);pad(t+.45,["C4","F4","A4"],1.6,.025,mg)}catch(e){}};
 
 /* ---------- music: instrumental carols, flute melody over soft strings ---------- */
 let mus=null,mTimer=0,mKind="",mSong=0;
 const CH={C:["C4","E4","G4"],F:["C4","F4","A4"],G:["B3","D4","G4"]};
 const song=(t,bpm,mel,ch,bar,pick)=>{
   const b=60/bpm;let x=0;
-  for(const e of mel.split(/\s+/)){const [n,l]=e.split(":"),L=+l;if(n!=="R")flute(t+x*b,hz(n),Math.max(.25,L*b*.94),.17,mus);x+=L}
-  ch.forEach((c,i)=>pad(t+(pick+bar*i)*b,CH[c],bar*b*.98,.03,mus));
-  return x*b+1.4;
+  for(const e of mel.split(/\s+/)){const [n,l]=e.split(":"),L=+l;if(n!=="R")flute(t+x*b,hz(n),Math.max(.25,L*b*.94),.11,mus);x+=L}
+  ch.forEach((c,i)=>pad(t+(pick+bar*i)*b,CH[c],bar*b*.98,.035,mus));
+  return x*b+2.5;
 };
 const JM=["E5:1 E5:1 E5:2","E5:1 E5:1 E5:2","E5:1 G5:1 C5:1.5 D5:.5","E5:4","F5:1 F5:1 F5:1.5 F5:.5","F5:1 E5:1 E5:1 E5:.5 E5:.5","E5:1 D5:1 D5:1 E5:1"];
 const JB=JM.join(" ")+" D5:2 G5:2 "+JM.join(" ")+" D5:2 C5:2";
 const SN="G4:1.5 A4:.5 G4:1 E4:3 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 B4:3 C5:2 C5:1 G4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 A4:2 A4:1 C5:1.5 B4:.5 A4:1 G4:1.5 A4:.5 G4:1 E4:3 D5:2 D5:1 F5:1.5 D5:.5 B4:1 C5:3 E5:3 C5:1 G4:1 E4:1 G4:1.5 F4:.5 D4:1 C4:3";
 const SONGS=[
-  t=>song(t,104,JB,["C","C","C","C","F","F","C","G","C","C","C","C","F","F","C","C"],4,0),
-  t=>song(t,76,SN,["C","C","C","C","G","G","C","C","F","C","C","C","F","C","C","C","G","G","C","C","C","G","C"],3,0),
-  t=>song(t,108,"G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3",["C","F","G","G","C","F","G","C"],3,1)
+  t=>song(t,84,JB,["C","C","C","C","F","F","C","G","C","C","C","C","F","F","C","C"],4,0),
+  t=>song(t,60,SN,["C","C","C","C","G","G","C","C","F","C","C","C","F","C","C","C","G","G","C","C","C","G","C"],3,0),
+  t=>song(t,88,"G4:1 C5:1 C5:.5 D5:.5 C5:.5 B4:.5 A4:1 A4:1 A4:1 D5:1 D5:.5 E5:.5 D5:.5 C5:.5 B4:1 G4:1 G4:1 E5:1 E5:.5 F5:.5 E5:.5 D5:.5 C5:1 A4:1 G4:.5 G4:.5 A4:1 D5:1 B4:1 C5:3",["C","F","G","G","C","F","G","C"],3,1)
 ];
 function musicStop(){clearTimeout(mTimer);mTimer=0;mKind="";if(mus){const m=mus;mus=null;try{m.gain.cancelScheduledValues(ac.currentTime);m.gain.setTargetAtTime(0,ac.currentTime,.08)}catch(e){}setTimeout(()=>{try{m.disconnect()}catch(e){}},700)}}
 function musicLoop(t){if(!mus)return;let d=0;try{d=SONGS[mSong++%SONGS.length](t)}catch(e){return}const nx=t+d;mTimer=setTimeout(()=>musicLoop(nx),Math.max(300,(nx-ac.currentTime-1)*1000))}
 function musicSync(){
   if(!st.music||!st.vol||!ac){if(mus)musicStop();return}
   if(mus)return;
-  mus=ac.createGain();mus.gain.value=.9;mus.connect(mg);mKind="m";mSong=0;musicLoop(ac.currentTime+.2);
+  mus=ac.createGain();mus.gain.value=.7;mus.connect(mg);mKind="m";mSong=0;musicLoop(ac.currentTime+.2);
 }
 const wake=()=>{initAudio();musicSync()};
-document.addEventListener("pointerdown",e=>{wake();const b=e.target.closest&&e.target.closest("button,.btn,[role=button]");if(b&&!b.disabled&&!b.closest("[data-w]"))sClick()});
+document.addEventListener("pointerdown",wake);
 document.addEventListener("click",wake);
 
 /* ---------- setup ---------- */
