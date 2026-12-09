@@ -642,11 +642,7 @@ function renderBoard(){
   $("board").innerHTML=o.map(i=>`<li style="--c:${COL[i%8]}"><span class="rk">${r[i]}.</span><span class="pip"></span><span class="bn">${esc(label(i))}<small>${st.right[i]} richtig${st.cands[i].solo?"":", Team"}</small></span><b class="bp">${fmt(st.scores[i])}</b>${st.gains&&st.gains[i]?`<span class="gain">+${fmt(st.gains[i])}</span>`:""}</li>`).join("");
   st.gains=null;
 }
-function reveal(){
-  if(st.phase!=="ask"||sus)return;
-  const go=()=>{sus=false;$("answers").classList.remove("tense");if(st.screen!=="play"||st.phase!=="ask")return;st.phase="reveal";st.marks=st.cands.map(()=>false);sResolve();renderPlay()};
-  if(ac&&st.vol&&ac.state==="running"&&!rm.matches){sus=true;$("answers").classList.add("tense");sTension(1.6);setTimeout(go,1700)}else go();
-}
+function reveal(){if(st.phase!=="ask")return;st.phase="reveal";st.marks=st.cands.map(()=>false);sResolve();renderPlay()}
 function next(){
   if(st.phase!=="reveal")return;
   const v=val(st.qi);st.gains={};
