@@ -6,3 +6,6 @@ DerivedData/
 glass-widget/*
 !glass-widget/widget.js
 !glass-widget/widget.json
+holiday-widget/*
+!holiday-widget/widget.js
+!holiday-widget/widget.json
