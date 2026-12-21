@@ -2,3 +2,7 @@ xcuserdata/
 DerivedData/
 *.xcuserstate
 .DS_Store
+# Claude widget checker output (only the widget sources are kept)
+glass-widget/*
+!glass-widget/widget.js
+!glass-widget/widget.json
