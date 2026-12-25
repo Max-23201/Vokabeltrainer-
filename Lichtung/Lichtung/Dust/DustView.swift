@@ -15,6 +15,8 @@ final class DustView: UIView {
     }
 
     private var isEmpty = true
+    /// Höchstens zwei Bilder gleichzeitig in Arbeit. Kommt die Grafik nicht nach, fällt ein Bild aus und die Oberfläche bleibt bedienbar.
+    private let slots = DispatchSemaphore(value: 2)
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -41,8 +43,15 @@ final class DustView: UIView {
         if size.width > 0, size.height > 0, metalLayer.drawableSize != size { metalLayer.drawableSize = size }
     }
 
-    func render(time: Double, body: (DustRenderer.Pass) -> Void) {
-        guard let renderer, bounds.width > 0, let drawable = metalLayer.nextDrawable(), let commands = renderer.queue.makeCommandBuffer() else { return }
+    func render(time: Double, body: (DustRenderer.Pass) -> Void) { draw(time: time, patience: .now(), body: body) }
+
+    private func draw(time: Double, patience: DispatchTime, body: (DustRenderer.Pass) -> Void) {
+        guard let renderer, bounds.width > 0, slots.wait(timeout: patience) == .success else { return }
+        guard let drawable = metalLayer.nextDrawable(), let commands = renderer.queue.makeCommandBuffer() else {
+            slots.signal()
+            return
+        }
+        commands.addCompletedHandler { [slots] _ in slots.signal() }
         renderer.encode(into: drawable.texture, commands: commands, size: bounds.size, scale: pixelScale, time: time, body: body)
         commands.present(drawable)
         commands.commit()
@@ -53,7 +62,7 @@ final class DustView: UIView {
     /// Leert die Ebene und blendet sie aus.
     func clear() {
         guard !isEmpty else { return }
-        render(time: 0) { _ in }
+        draw(time: 0, patience: .now() + 0.1) { _ in }
         isEmpty = true
         isHidden = true
     }
