@@ -68,10 +68,11 @@ jobs:
 
       - name: Testen
         run: |
-          (xcrun simctl io "$UDID" recordVideo --codec h264 --force ablauf.mp4 > /dev/null 2>&1 & echo $! > film.pid)
+          # Der Film kostet Rechenzeit, die der langsamere Intel-Mac für die App braucht.
+          [ "$(uname -m)" = arm64 ] && (xcrun simctl io "$UDID" recordVideo --codec h264 --force ablauf.mp4 > /dev/null 2>&1 & echo $! > film.pid)
           xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build \
-            -destination "id=$UDID" -parallel-testing-enabled NO -resultBundlePath ergebnis.xcresult > test.log 2>&1 || FEHLER=1
-          kill -INT "$(cat film.pid)" || true; sleep 4
+            -destination "id=$UDID" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 240 -resultBundlePath ergebnis.xcresult > test.log 2>&1 || FEHLER=1
+          [ -f film.pid ] && kill -INT "$(cat film.pid)" && sleep 4
           python3 - <<'PY'
           import re
           z = open('test.log', errors='replace').read().splitlines()
@@ -101,7 +102,7 @@ jobs:
                   for a in t['attachments']:
                       name = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
                       q = 'anhaenge/' + a['exportedFileName']
-                      if q.endswith('.txt'): continue
+                      if q.endswith('.txt') and 'spin' not in q.lower() and 'spin' not in name.lower(): continue
                       if q.endswith(('.png', '.jpg', '.jpeg', '.heic')):
                           subprocess.run(['sips', '-Z', '1311', '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', q, '--out', 'k.jpg'], capture_output=True); q = 'k.jpg'
                       elif os.path.getsize(q) > 3_000_000: continue
