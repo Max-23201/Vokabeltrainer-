@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel]
+        os: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -65,7 +65,6 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl addmedia "$UDID" Lichtung/Testmedien/fotos/*.jpg Lichtung/Testmedien/*.mp4
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Lichtung.app
-          xcrun simctl privacy "$UDID" grant photos io.github.max23201.lichtung
 
       - name: Testen
         run: |
@@ -108,7 +107,10 @@ jobs:
                       elif os.path.getsize(q) > 3_000_000: continue
                       zeilen.append(f"{name} {blob(q)}")
           except Exception as e: zeilen.append(repr(e))
-          for f in ('test.log', 'ablauf.mp4', 'boot.log'):
+          if os.path.exists('ablauf.mp4'):
+              zeilen.append(f"Film: {os.path.getsize('ablauf.mp4')} Bytes")
+              subprocess.run(['avconvert', '-s', 'ablauf.mp4', '-o', 'film.mp4', '-p', 'Preset960x540', '--replace'], capture_output=True)
+          for f in ('test.log', 'film.mp4'):
               if os.path.exists(f) and os.path.getsize(f) < 30_000_000: zeilen.append(f"{f} {blob(f)}")
           print('::notice title=Bilder::' + '%0A'.join(zeilen))
           PY

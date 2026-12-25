@@ -20,6 +20,8 @@ final class VideoFeed {
     init(device: MTLDevice) {
         CVMetalTextureCacheCreate(nil, nil, device, nil, &cache)
         player.isMuted = true
+        // Stumme Videos sollen laufende Musik nicht anhalten.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient)
         player.preventsDisplaySleepDuringVideoPlayback = false
     }
 

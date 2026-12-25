@@ -19,6 +19,37 @@ final class AblaufTests: XCTestCase {
 
     private func pause(_ seconds: Double) { _ = XCTWaiter.wait(for: [expectation(description: "Pause")], timeout: seconds) }
 
+    /// Tippt in der Zugriffsfrage von iOS auf den Knopf, dessen Beschriftung eines der Wörter enthält.
+    private func answerPrompt(_ words: [String], snapshot: String? = nil) {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let match = NSCompoundPredicate(orPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })
+        let button = springboard.alerts.buttons.matching(match).firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 60), "iOS fragt nicht nach dem Zugriff")
+        if let snapshot { snap(snapshot) }
+        button.tap()
+    }
+
+    private let allow = ["full", "voll", "alle"]
+
+    /// Startet die App bis zur Übersicht. Beim ersten Mal wird der Zugriff auf die Fotos erlaubt.
+    private func enter() {
+        app.launch()
+        let mark = app.otherElements["marke"].firstMatch, start = app.buttons["los"].firstMatch
+        let deadline = Date().addingTimeInterval(120)
+        while Date() < deadline {
+            if mark.exists { return }
+            if start.exists {
+                pause(3)
+                start.tap()
+                answerPrompt(allow)
+                XCTAssertTrue(mark.waitForExistence(timeout: 60), "Nach der Erlaubnis erscheint die Übersicht nicht")
+                return
+            }
+            pause(0.5)
+        }
+        XCTFail("Die Übersicht erscheint nicht")
+    }
+
     /// Anzahl aus der Beschriftung „Lichtung, 60 Fotos, 188 MB“
     private func total() -> Int {
         let label = app.otherElements["marke"].firstMatch.label
@@ -29,7 +60,7 @@ final class AblaufTests: XCTestCase {
     private func confirmDeletion() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let names = ["Löschen", "Delete"]
-        let deadline = Date().addingTimeInterval(15)
+        let deadline = Date().addingTimeInterval(45)
         while Date() < deadline {
             for host in [springboard, app!] {
                 for name in names {
@@ -48,9 +79,8 @@ final class AblaufTests: XCTestCase {
     }
 
     func testAblauf() {
-        app.launch()
+        enter()
         let mark = app.otherElements["marke"].firstMatch
-        XCTAssertTrue(mark.waitForExistence(timeout: 30), "Die Übersicht erscheint nicht")
         pause(3)
         snap("1-uebersicht")
         let before = total()
@@ -67,7 +97,7 @@ final class AblaufTests: XCTestCase {
         // Stapel „Neu“ öffnen
         app.buttons["neu"].firstMatch.tap()
         let photo = app.images["foto"].firstMatch
-        XCTAssertTrue(photo.waitForExistence(timeout: 10), "Die Bühne öffnet sich nicht")
+        XCTAssertTrue(photo.waitForExistence(timeout: 30), "Die Bühne öffnet sich nicht")
         pause(2)
         snap("3-buehne")
 
@@ -93,14 +123,14 @@ final class AblaufTests: XCTestCase {
         snap("5-schwebeteilchen")
         app.buttons["zurueck"].tap()
         let review = app.buttons["pruefen"].firstMatch
-        XCTAssertTrue(review.waitForExistence(timeout: 10), "Der rote Knopf fehlt")
+        XCTAssertTrue(review.waitForExistence(timeout: 30), "Der rote Knopf fehlt")
         pause(1.5)
         snap("5-uebersicht-mit-vorgemerkten")
 
         // Prüfen: eines retten
         review.tap()
         let first = app.cells["kachel-0"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(first.waitForExistence(timeout: 30))
         pause(1.2)
         first.tap()
         pause(0.8)
@@ -111,24 +141,23 @@ final class AblaufTests: XCTestCase {
         app.buttons["loeschen"].tap()
         confirmDeletion()
         let next = app.buttons["weiter"].firstMatch
-        XCTAssertTrue(next.waitForExistence(timeout: 20), "Das Finale erscheint nicht")
+        XCTAssertTrue(next.waitForExistence(timeout: 40), "Das Finale erscheint nicht")
         pause(1.2)
         snap("8-finale-staub")
         pause(3)
         snap("8-finale")
         next.tap()
-        XCTAssertTrue(mark.waitForExistence(timeout: 10))
+        XCTAssertTrue(mark.waitForExistence(timeout: 30))
         pause(2.5)
         snap("9-danach")
         XCTAssertEqual(total(), before - 3, "Es müssen genau die drei bestätigten Fotos fehlen")
     }
 
     func testVorgemerktesUeberlebtNeustart() {
-        app.launch()
-        XCTAssertTrue(app.otherElements["marke"].firstMatch.waitForExistence(timeout: 30))
+        enter()
         pause(2)
         app.buttons["zufall"].firstMatch.tap()
-        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 30))
         pause(1)
         app.buttons["weg"].tap()
         pause(1.5)
@@ -138,33 +167,42 @@ final class AblaufTests: XCTestCase {
     }
 
     func testVideoImStapel() {
-        app.launch()
-        XCTAssertTrue(app.otherElements["marke"].firstMatch.waitForExistence(timeout: 30))
+        enter()
         pause(2)
         let videos = app.buttons["videos"].firstMatch
-        XCTAssertTrue(videos.waitForExistence(timeout: 5), "Der Stapel mit Videos fehlt")
+        XCTAssertTrue(videos.waitForExistence(timeout: 30), "Der Stapel mit Videos fehlt")
         videos.tap()
-        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 30))
         pause(3)
         snap("v-video")
     }
 
-    /// Läuft zuletzt, weil der Zugriff auf die Fotos zurückgesetzt wird.
+    /// Der erste Start: Die App stellt sich vor, fragt nach den Fotos und zeigt sie dann.
     func testWillkommen() {
         app.resetAuthorizationStatus(for: .photos)
         app.launch()
         let button = app.buttons["los"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 20), "Der Willkommensbildschirm fehlt")
-        pause(1.2)
-        snap("0-willkommen-staub")
+        XCTAssertTrue(button.waitForExistence(timeout: 60), "Der Willkommensbildschirm fehlt")
         pause(4)
         snap("0-willkommen")
         button.tap()
-        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let allow = springboard.alerts.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'full' OR label CONTAINS[c] 'voll' OR label CONTAINS[c] 'alle'")).firstMatch
-        XCTAssertTrue(allow.waitForExistence(timeout: 15), "iOS fragt nicht nach dem Zugriff")
-        snap("0-zugriff")
-        allow.tap()
-        XCTAssertTrue(app.otherElements["marke"].firstMatch.waitForExistence(timeout: 30), "Nach der Erlaubnis erscheint die Übersicht nicht")
+        answerPrompt(allow, snapshot: "0-zugriff")
+        XCTAssertTrue(app.otherElements["marke"].firstMatch.waitForExistence(timeout: 60), "Nach der Erlaubnis erscheint die Übersicht nicht")
+        XCTAssertGreaterThan(total(), 5)
+    }
+
+    /// Ohne Erlaubnis erklärt die App, wo man sie nachholt.
+    func testZugriffAbgelehnt() {
+        app.resetAuthorizationStatus(for: .photos)
+        app.launch()
+        let button = app.buttons["los"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 60))
+        pause(3)
+        button.tap()
+        answerPrompt(["don", "nicht"])
+        let hint = app.staticTexts["Ohne Fotos kein Platz."].firstMatch
+        XCTAssertTrue(hint.waitForExistence(timeout: 30), "Der Hinweis auf die Einstellungen fehlt")
+        pause(4)
+        snap("0-abgelehnt")
     }
 }

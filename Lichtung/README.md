@@ -11,20 +11,28 @@ Dazu gibt es eigene Stapel für „An diesem Tag“, neue Fotos, Screenshots, Vi
 
 ## Auf dein iPhone bringen
 
+Die App läuft ab iOS 17. iOS verlangt, dass jede App mit einer Apple-ID signiert ist. Eine kostenlose Apple-ID genügt, dann läuft die App 7 Tage und muss danach erneuert werden. Für TestFlight oder den App Store brauchst du das kostenpflichtige Apple Developer Program.
+
 ### Mit einem Mac
 
-Du brauchst Xcode 16 oder neuer (für ein iPhone mit iOS 26 Xcode 26) und eine normale Apple-ID. Die App läuft ab iOS 17.
-
-1. `Lichtung.xcodeproj` in Xcode öffnen.
+1. `Lichtung.xcodeproj` im aktuellen Xcode öffnen.
 2. Links das Projekt anklicken, dann Target „Lichtung“ › *Signing & Capabilities* › bei *Team* deine Apple-ID wählen. Meldet Xcode, dass die Kennung vergeben ist, ändere den *Bundle Identifier*.
 3. iPhone anschließen, oben als Ziel auswählen und auf ▶ drücken.
 4. Auf dem iPhone einmalig erlauben: *Einstellungen › Datenschutz & Sicherheit › Entwicklermodus* und danach *Einstellungen › Allgemein › VPN & Geräteverwaltung*.
 
-Mit einer kostenlosen Apple-ID läuft die App 7 Tage, danach drückst du in Xcode noch einmal auf ▶. Für TestFlight oder den App Store brauchst du das kostenpflichtige Apple Developer Program.
+Zum Erneuern drückst du in Xcode noch einmal auf ▶.
 
-### Ohne Mac
+### Mit einem Windows-PC
 
-Bei jeder Änderung baut GitHub die App: *Actions › Lichtung › neuester Lauf › Artifacts › Lichtung-IPA*. Die Datei ist nicht signiert. Programme wie Sideloadly oder AltStore signieren sie auf deinem Rechner mit deiner Apple-ID und übertragen sie aufs iPhone. Auch hier gelten die 7 Tage.
+Du brauchst die Datei `Lichtung.ipa`. GitHub baut sie bei jeder Änderung: *Actions › Lichtung › neuester Lauf › Artifacts › Lichtung-IPA*.
+
+1. [Sideloadly](https://sideloadly.io) oder [AltStore](https://altstore.io) auf dem PC installieren und das iPhone per Kabel anschließen.
+2. Die IPA auswählen, mit deiner Apple-ID anmelden und übertragen.
+3. Auf dem iPhone dieselben zwei Schalter wie beim Mac erlauben.
+
+### Nur mit dem iPhone
+
+AltStore Classic ab Version 2.3 kann IPA-Dateien laut Anbieter auch ohne Computer signieren. Die Ersteinrichtung direkt auf dem iPhone setzt iOS 27 voraus. Dieser Weg ist nicht getestet.
 
 ## Was mit deinen Fotos passiert
 
