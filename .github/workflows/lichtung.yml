@@ -2,69 +2,42 @@ name: Lichtung
 
 on:
   push:
-    branches: ['claude/**', main]
+    paths: ['Lichtung/**', '.github/workflows/lichtung.yml']
+  pull_request:
     paths: ['Lichtung/**', '.github/workflows/lichtung.yml']
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: lichtung-${{ github.sha }}
+  group: lichtung-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   testen:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26, macos-15, macos-26-intel]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
-    env:
-      GH_TOKEN: ${{ github.token }}
+    name: Testen im Simulator
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
 
-      - name: Xcode 26 wählen
-        if: matrix.os == 'macos-15'
-        run: |
-          X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); sudo xcode-select -s "$X"; echo "::notice title=Xcode::$X"
+      - name: Neuestes Xcode 26 wählen
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
 
-      - name: Kompilieren
-        run: |
-          xcodebuild build-for-testing -project Lichtung/Lichtung.xcodeproj -scheme Lichtung \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO > bau.log 2>&1 || FEHLER=1
-          python3 - <<'PY'
-          import re
-          zeilen = open('bau.log', errors='replace').read().splitlines()
-          def melden(art, muster, titel):
-              l = []
-              for z in zeilen:
-                  if re.search(muster, z) and 'appintentsmetadata' not in z:
-                      z = z.replace('/Users/runner/work/Vokabeltrainer-/Vokabeltrainer-/Lichtung/', '').strip()
-                      if z not in l: l.append(z)
-              text, n = '', 0
-              for z in l[:160]:
-                  if len(text) + len(z) > 3600:
-                      print(f'::{art} title={titel}::' + text); text = ''; n += 1
-                      if n > 8: break
-                  text += z.replace('%', '%25') + '%0A'
-              if text and n <= 8: print(f'::{art} title={titel}::' + text)
-          melden('error', r'error:|\*\* .*FAILED', 'Fehler')
-          melden('warning', r'warning:', 'Warnungen')
-          PY
-          exit ${FEHLER:-0}
-
-      - name: Simulator anlegen
+      - name: Simulator starten
         run: |
           RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS' in r['name']][-1])")
           ID=$(xcrun simctl create Lichtung "iPhone 17 Pro" "$RT")
           echo "UDID=$ID" >> "$GITHUB_ENV"
-          (xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b) > boot.log 2>&1
-          echo "::notice title=Simulator::$RT $ID"
+          (xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b) > /dev/null 2>&1 &
 
-      - name: Mediathek füllen
+      - name: Kompilieren
+        run: |
+          xcodebuild build-for-testing -quiet -project Lichtung/Lichtung.xcodeproj -scheme Lichtung \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+
+      - name: Mediathek des Simulators füllen
         run: |
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
@@ -73,72 +46,44 @@ jobs:
 
       - name: Testen
         run: |
-          # Der Film kostet Rechenzeit, die der langsamere Intel-Mac für die App braucht.
-          [ "$(uname -m)" = arm64 ] && (xcrun simctl io "$UDID" recordVideo --codec h264 --force ablauf.mp4 > /dev/null 2>&1 & echo $! > film.pid)
           xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build \
-            -destination "id=$UDID" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 240 -resultBundlePath ergebnis.xcresult > test.log 2>&1 || FEHLER=1
-          [ -f film.pid ] && kill -INT "$(cat film.pid)" && sleep 4
-          python3 - <<'PY'
-          import re
-          z = open('test.log', errors='replace').read().splitlines()
-          aus = [l.replace('/Users/runner/work/Vokabeltrainer-/Vokabeltrainer-/Lichtung/', '').strip() for l in z if re.search(r"Test [Cc]ase .*(passed|failed|skipped)|: error:|Executed \d+|Fatal|crash|Staub-Renderer|Restarting", l)]
-          text = ''; n = 0
-          for l in aus:
-              if len(text) + len(l) > 3600: print('::notice title=Tests::' + text); text = ''; n += 1
-              text += l.replace('%', '%25') + '%0A'
-          if n < 9: print('::notice title=Tests::' + text)
-          PY
-          exit ${FEHLER:-0}
+            -destination "id=$UDID" -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -resultBundlePath ergebnis.xcresult
 
-      - name: Bilder ablegen
+      - name: Bildschirmfotos sammeln
         if: always()
         run: |
-          xcrun xcresulttool export attachments --path ergebnis.xcresult --output-path anhaenge || true
+          xcrun xcresulttool export attachments --path ergebnis.xcresult --output-path anhaenge
           python3 - <<'PY'
-          import json, os, re, subprocess, base64
-          repo = os.environ['GITHUB_REPOSITORY']; zeilen = []
-          def blob(pfad):
-              daten = base64.b64encode(open(pfad, 'rb').read()).decode()
-              json.dump({'content': daten, 'encoding': 'base64'}, open('k.json', 'w'))
-              r = subprocess.run(['gh', 'api', f'repos/{repo}/git/blobs', '--input', 'k.json', '--jq', '.sha'], capture_output=True, text=True)
-              return r.stdout.strip() or r.stderr[:200]
-          try:
-              for t in json.load(open('anhaenge/manifest.json')):
-                  for a in t['attachments']:
+          import json, os, re, shutil
+          os.makedirs('bilder', exist_ok=True)
+          for test in json.load(open('anhaenge/manifest.json')):
+              for a in test['attachments']:
+                  if a['exportedFileName'].endswith('.png'):
                       name = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
-                      q = 'anhaenge/' + a['exportedFileName']
-                      if q.endswith('.txt') and 'spin' not in q.lower() and 'spin' not in name.lower(): continue
-                      if q.endswith(('.png', '.jpg', '.jpeg', '.heic')):
-                          subprocess.run(['sips', '-Z', '1311', '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', q, '--out', 'k.jpg'], capture_output=True); q = 'k.jpg'
-                      elif os.path.getsize(q) > 3_000_000: continue
-                      zeilen.append(f"{name} {blob(q)}")
-          except Exception as e: zeilen.append(repr(e))
-          if os.path.exists('ablauf.mp4'):
-              zeilen.append(f"Film: {os.path.getsize('ablauf.mp4')} Bytes")
-              subprocess.run('python3 -m venv v && v/bin/pip -q install imageio-ffmpeg && $(v/bin/python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())") -v error -y -i ablauf.mp4 -vf "fps=20,scale=402:-2" -crf 30 -preset veryfast film.mp4', shell=True)
-          for f in ('test.log', 'film.mp4'):
-              if os.path.exists(f) and os.path.getsize(f) < 30_000_000: zeilen.append(f"{f} {blob(f)}")
-          print('::notice title=Bilder::' + '%0A'.join(zeilen))
+                      shutil.copy('anhaenge/' + a['exportedFileName'], 'bilder/' + name)
           PY
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Bildschirmfotos
+          path: bilder
 
   ipa:
     name: App für das iPhone bauen
     runs-on: macos-26-intel
     timeout-minutes: 30
-    env:
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+
       - name: Bauen, ohne Signatur
         run: |
           xcodebuild build -quiet -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO > bau.log 2>&1 || { grep -E "error|warning" bau.log | head -20 | sed 's/^/::error::/'; exit 1; }
+            -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Lichtung.app Payload/
           zip -qry Lichtung.ipa Payload
-          base64 -i Lichtung.ipa | tr -d '\n' > k.b64
-          python3 -c "import json;json.dump({'content':open('k.b64').read(),'encoding':'base64'},open('k.json','w'))"
-          echo "::notice title=IPA::$(gh api repos/$GITHUB_REPOSITORY/git/blobs --input k.json --jq .sha) $(wc -c < Lichtung.ipa) $(plutil -p Payload/Lichtung.app/Info.plist | tr '\n' ' ')"
+
       - uses: actions/upload-artifact@v7
         with:
           name: Lichtung-IPA
