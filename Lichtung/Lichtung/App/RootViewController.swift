@@ -34,6 +34,9 @@ final class RootViewController: UIViewController {
     private var link: CADisplayLink?
     private var lastTime = 0.0
     private var quietSince = 0.0
+    private var isCalm = false
+    private static let lively = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+    private static let calm = CAFrameRateRange(minimum: 15, maximum: 30, preferred: 30)
     /// Höhe der Statusleiste, auch während sie ausgeblendet ist
     private var statusTop: CGFloat = 0
 
@@ -66,7 +69,7 @@ final class RootViewController: UIViewController {
         library.onExternalChange = { [weak self] in self?.libraryChangedOutside() }
 
         let link = CADisplayLink(target: self, selector: #selector(step(_:)))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+        link.preferredFrameRateRange = Self.lively
         link.add(to: .main, forMode: .common)
         self.link = link
 
@@ -480,13 +483,19 @@ final class RootViewController: UIViewController {
             if strata.tick(beat) { quietSince = now }
             // Wenn sich nichts mehr bewegt, schläft der Takt.
             if screen == .home, now - quietSince > 1 { link.isPaused = true }
-        case .stage: stage.tick(beat, into: dust)
+        case .stage:
+            stage.tick(beat, into: dust)
         case .closing:
             stage.tick(beat, into: dust)
             _ = strata.tick(beat)
         case .review: break
         case .finale: finale.tick(beat, into: dust)
         case .welcome: welcome.tick(beat, into: dust)
+        }
+        let calm = screen == .stage && stage.isCalm
+        if calm != isCalm {
+            isCalm = calm
+            link.preferredFrameRateRange = calm ? Self.calm : Self.lively
         }
     }
 }

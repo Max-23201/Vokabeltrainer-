@@ -17,6 +17,10 @@ final class DustView: UIView {
     private var isEmpty = true
     /// Höchstens zwei Bilder gleichzeitig in Arbeit. Kommt die Grafik nicht nach, fällt ein Bild aus und die Oberfläche bleibt bedienbar.
     private let slots = DispatchSemaphore(value: 2)
+    /// Hat das Zeichnen den Hauptfaden aufgehalten, pausiert es bis dahin.
+    private var restUntil = 0.0
+    private var slowFrames = 0
+    private var detail: CGFloat = 1
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -33,7 +37,24 @@ final class DustView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    private var pixelScale: CGFloat { min(3, max(1, traitCollection.displayScale)) }
+    private var pixelScale: CGFloat { max(1, min(3, traitCollection.displayScale) * detail) }
+
+    /// Zeichnen darf höchstens ein Viertel der Zeit kosten. Reicht das nicht, sinkt die Auflösung.
+    private func watch(cost: Double) {
+        guard cost > 0.03 else {
+            slowFrames = max(0, slowFrames - 1)
+            return
+        }
+        slowFrames += 2
+        // Ein einzelner Aussetzer zählt nicht.
+        guard slowFrames >= 6 else { return }
+        restUntil = CACurrentMediaTime() + min(1.5, cost * 3)
+        if slowFrames >= 14, pixelScale > 1 {
+            slowFrames = 0
+            detail *= 0.66
+            setNeedsLayout()
+        }
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -43,13 +64,20 @@ final class DustView: UIView {
         if size.width > 0, size.height > 0, metalLayer.drawableSize != size { metalLayer.drawableSize = size }
     }
 
-    func render(time: Double, body: (DustRenderer.Pass) -> Void) { draw(time: time, patience: .now(), body: body) }
+    /// Liefert `false`, wenn das Bild ausgefallen ist.
+    @discardableResult
+    func render(time: Double, body: (DustRenderer.Pass) -> Void) -> Bool {
+        let start = CACurrentMediaTime()
+        guard start >= restUntil else { return false }
+        defer { watch(cost: CACurrentMediaTime() - start) }
+        return draw(time: time, patience: .now(), body: body)
+    }
 
-    private func draw(time: Double, patience: DispatchTime, body: (DustRenderer.Pass) -> Void) {
-        guard let renderer, bounds.width > 0, slots.wait(timeout: patience) == .success else { return }
+    private func draw(time: Double, patience: DispatchTime, body: (DustRenderer.Pass) -> Void) -> Bool {
+        guard let renderer, bounds.width > 0, slots.wait(timeout: patience) == .success else { return false }
         guard let drawable = metalLayer.nextDrawable(), let commands = renderer.queue.makeCommandBuffer() else {
             slots.signal()
-            return
+            return false
         }
         commands.addCompletedHandler { [slots] _ in slots.signal() }
         renderer.encode(into: drawable.texture, commands: commands, size: bounds.size, scale: pixelScale, time: time, body: body)
@@ -57,12 +85,13 @@ final class DustView: UIView {
         commands.commit()
         isEmpty = false
         if isHidden { isHidden = false }
+        return true
     }
 
     /// Leert die Ebene und blendet sie aus.
     func clear() {
         guard !isEmpty else { return }
-        draw(time: 0, patience: .now() + 0.1) { _ in }
+        _ = draw(time: 0, patience: .now() + 0.1) { _ in }
         isEmpty = true
         isHidden = true
     }

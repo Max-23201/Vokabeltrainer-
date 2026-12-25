@@ -53,6 +53,16 @@ final class StageView: UIView {
     private var isClosing = false
     private var pauseVideoUntil = 0.0
 
+    /// Bilder, die gezeichnet wurden, seit alles stillsteht
+    private var stillFrames = 0
+
+    /// Nichts bewegt sich außer den Schwebeteilchen. Dann genügen weniger Bilder pro Sekunde.
+    var isCalm: Bool {
+        drag == nil && pinch == nil && demoStart == nil && releaseBalanceAt == nil && leaving.isEmpty
+            && cards.allSatisfy(\.isAtRest) && cards.first?.item.isVideo != true
+            && [entrance, balance, barReveal, lightRight, lightLeft].allSatisfy(\.isAtRest)
+    }
+
     // Schwebeteilchen
     private var motes: [(item: PhotoItem, mote: DustRenderer.Mote)] = []
     private var moteBuffer: MTLBuffer?
@@ -69,6 +79,7 @@ final class StageView: UIView {
         self.textures = textures
         self.haptics = haptics
         super.init(frame: .zero)
+        textures.onLoad = { [weak self] in self?.stillFrames = 0 }
         backgroundColor = Theme.ink
         clipsToBounds = true
         isMultipleTouchEnabled = true
@@ -227,6 +238,7 @@ final class StageView: UIView {
 
     func setPaused(_ paused: Bool) {
         video?.setPaused(paused)
+        stillFrames = 0
         if paused { haptics.sand(0) }
     }
 
@@ -620,7 +632,11 @@ final class StageView: UIView {
 
     private func draw(_ beat: Beat, into dust: DustView) {
         guard dust.renderer != nil else { return drawPlain() }
-        dust.render(time: beat.now - startTime) { pass in
+        // Ein ruhendes Foto ohne Schwebeteilchen muss nicht ständig neu gezeichnet werden.
+        let isStill = isCalm && moteBuffer == nil
+        if !isStill { stillFrames = 0 }
+        guard stillFrames < 3 else { return }
+        let isDrawn = dust.render(time: beat.now - startTime) { pass in
             pass.drawLight(right: lightRight.value * 0.95, left: lightLeft.value)
             if let moteBuffer { pass.draw(motes: moteBuffer, count: motes.count, light: lightRight.value, alpha: clamp(entrance.value)) }
             // Das nächste Foto rückt schon nach, während das oberste gezogen wird.
@@ -635,6 +651,7 @@ final class StageView: UIView {
             for card in leaving { draw(card, rise: 1, isLeaving: true, in: pass) }
             pass.drawLight(right: lightRight.value * 0.16, left: 0)
         }
+        if isDrawn, isStill { stillFrames += 1 }
     }
 
     private func draw(_ card: PhotoCard, rise: Double, isLeaving: Bool, in pass: DustRenderer.Pass) {
