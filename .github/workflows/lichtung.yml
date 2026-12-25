@@ -109,7 +109,7 @@ jobs:
           except Exception as e: zeilen.append(repr(e))
           if os.path.exists('ablauf.mp4'):
               zeilen.append(f"Film: {os.path.getsize('ablauf.mp4')} Bytes")
-              subprocess.run(['avconvert', '-s', 'ablauf.mp4', '-o', 'film.mp4', '-p', 'Preset960x540', '--replace'], capture_output=True)
+              subprocess.run('python3 -m venv v && v/bin/pip -q install imageio-ffmpeg && $(v/bin/python -c "import imageio_ffmpeg as f;print(f.get_ffmpeg_exe())") -v error -y -i ablauf.mp4 -vf "fps=20,scale=402:-2" -crf 30 -preset veryfast film.mp4', shell=True)
           for f in ('test.log', 'film.mp4'):
               if os.path.exists(f) and os.path.getsize(f) < 30_000_000: zeilen.append(f"{f} {blob(f)}")
           print('::notice title=Bilder::' + '%0A'.join(zeilen))

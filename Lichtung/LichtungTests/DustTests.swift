@@ -115,3 +115,27 @@ final class VideoTests: XCTestCase {
         XCTAssertEqual(VideoFeed.quarterTurns(of: CGAffineTransform(a: 0, b: -1, c: 1, d: 0, tx: 0, ty: 1920)), 3)
     }
 }
+
+final class PixelGridTests: XCTestCase {
+    /// Links oben rot, rechts unten blau: Das Raster darf weder gespiegelt noch gedreht sein.
+    func testRasterStehtRichtigHerum() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 90, height: 120), format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 90, height: 120))
+            UIColor.red.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 45, height: 60))
+            UIColor.blue.setFill()
+            context.fill(CGRect(x: 45, y: 60, width: 45, height: 60))
+        }
+        let grid = try XCTUnwrap(PixelGrid(image: image, columns: 24, rows: 32))
+        let topLeft = grid.color(0.2, 0.2), bottomRight = grid.color(0.8, 0.8), topRight = grid.color(0.8, 0.2)
+        XCTAssertGreaterThan(topLeft.x, 0.9)
+        XCTAssertLessThan(topLeft.z, 0.3)
+        XCTAssertGreaterThan(bottomRight.z, 0.9)
+        XCTAssertLessThan(bottomRight.x, 0.3)
+        XCTAssertGreaterThan(topRight.y, 0.9)
+        XCTAssertNotNil(grid.glow())
+    }
+}

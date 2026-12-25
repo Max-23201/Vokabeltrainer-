@@ -30,6 +30,7 @@ final class ReviewView: UIView {
         grid.backgroundColor = nil
         grid.contentInsetAdjustmentBehavior = .never
         grid.showsVerticalScrollIndicator = false
+        grid.showsHorizontalScrollIndicator = false
         grid.alwaysBounceVertical = true
         grid.register(CrumbleCell.self, forCellWithReuseIdentifier: "foto")
         grid.dataSource = self

@@ -57,6 +57,25 @@ final class AblaufTests: XCTestCase {
         return Int(digits) ?? -1
     }
 
+    /// Anteil kräftig gefärbter Punkte in einem Ausschnitt des Bildschirms (Angaben von 0 bis 1)
+    private func colorShare(in area: CGRect) -> Double {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
+        let frame = CGRect(x: area.minX * CGFloat(image.width), y: area.minY * CGFloat(image.height),
+                           width: area.width * CGFloat(image.width), height: area.height * CGFloat(image.height))
+        let width = 200, height = 200
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let part = image.cropping(to: frame),
+              let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
+        context.interpolationQuality = .none
+        context.draw(part, in: CGRect(x: 0, y: 0, width: width, height: height))
+        let strong = stride(from: 0, to: pixels.count, by: 4).filter { i in
+            let channels = pixels[i..<i + 3]
+            return Int(channels.max() ?? 0) - Int(channels.min() ?? 0) > 50
+        }
+        return Double(strong.count) / Double(width * height)
+    }
+
     private func confirmDeletion() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let names = ["Löschen", "Delete"]
@@ -66,6 +85,7 @@ final class AblaufTests: XCTestCase {
                 for name in names {
                     let button = host.alerts.buttons[name].firstMatch
                     if button.exists {
+                        pause(1)
                         snap("7-nachfrage")
                         button.tap()
                         return
@@ -81,8 +101,9 @@ final class AblaufTests: XCTestCase {
     func testAblauf() {
         enter()
         let mark = app.otherElements["marke"].firstMatch
-        pause(3)
+        pause(6)
         snap("1-uebersicht")
+        XCTAssertGreaterThan(colorShare(in: CGRect(x: 0, y: 0.6, width: 1, height: 0.38)), 0.1, "Die Monate haben keine Farben")
         let before = total()
         XCTAssertGreaterThan(before, 5, "Es sind keine Fotos in der Mediathek")
 
@@ -146,6 +167,7 @@ final class AblaufTests: XCTestCase {
         snap("8-finale-staub")
         pause(3)
         snap("8-finale")
+        XCTAssertGreaterThan(colorShare(in: CGRect(x: 0, y: 0.1, width: 1, height: 0.45)), 0.002, "Der Staub hat nicht die Farben der Fotos")
         next.tap()
         XCTAssertTrue(mark.waitForExistence(timeout: 30))
         pause(2.5)

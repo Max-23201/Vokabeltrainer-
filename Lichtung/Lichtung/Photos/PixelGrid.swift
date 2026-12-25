@@ -1,4 +1,5 @@
 import CoreImage
+import ImageIO
 import Photos
 import UIKit
 
@@ -30,17 +31,38 @@ struct PixelGrid: Sendable {
     /// Nur abseits des Hauptthreads aufrufen: Die Anfrage wartet auf das Bild.
     static func load(_ asset: PHAsset, columns: Int, rows: Int) -> PixelGrid? {
         autoreleasepool {
-            let options = PHImageRequestOptions()
-            options.isSynchronous = true
-            options.deliveryMode = .fastFormat
-            options.resizeMode = .fast
-            options.isNetworkAccessAllowed = false
-            var result: PixelGrid?
-            PHImageManager.default().requestImage(for: asset, targetSize: CGSize(width: columns * 3, height: rows * 3), contentMode: .aspectFill, options: options) { image, _ in
-                if let image { result = PixelGrid(image: image, columns: columns, rows: rows) }
-            }
-            return result
+            let size = CGSize(width: columns * 3, height: rows * 3)
+            // Meist liegt ein kleines Vorschaubild bereit. Sonst verkleinert iOS die Aufnahme, zuletzt hilft die Datei selbst.
+            let image = preview(of: asset, size: size, mode: .fastFormat) ?? preview(of: asset, size: size, mode: .highQualityFormat) ?? thumbnail(of: asset)
+            return image.flatMap { PixelGrid(image: $0, columns: columns, rows: rows) }
         }
+    }
+
+    private static func preview(of asset: PHAsset, size: CGSize, mode: PHImageRequestOptionsDeliveryMode) -> UIImage? {
+        let options = PHImageRequestOptions()
+        options.isSynchronous = true
+        options.deliveryMode = mode
+        options.resizeMode = .fast
+        options.isNetworkAccessAllowed = false
+        var result: UIImage?
+        PHImageManager.default().requestImage(for: asset, targetSize: size, contentMode: .aspectFill, options: options) { image, _ in result = image }
+        return result
+    }
+
+    private static func thumbnail(of asset: PHAsset) -> UIImage? {
+        guard asset.mediaType == .image else { return nil }
+        let options = PHImageRequestOptions()
+        options.isSynchronous = true
+        options.isNetworkAccessAllowed = false
+        var file: Data?
+        PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, _, _, _ in file = data }
+        guard let file, let source = CGImageSourceCreateWithData(file as CFData, nil) else { return nil }
+        let settings: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 160,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, settings as CFDictionary).map { UIImage(cgImage: $0) }
     }
 
     /// Farbe an einer Stelle (0 bis 1)

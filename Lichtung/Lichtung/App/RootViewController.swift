@@ -34,6 +34,8 @@ final class RootViewController: UIViewController {
     private var link: CADisplayLink?
     private var lastTime = 0.0
     private var quietSince = 0.0
+    /// Höhe der Statusleiste, auch während sie ausgeblendet ist
+    private var statusTop: CGFloat = 0
 
     // MARK: Aufbau
 
@@ -44,6 +46,9 @@ final class RootViewController: UIViewController {
         for hidden in [pending, stage, review, finale, welcome, toast] as [UIView] { hidden.isHidden = true }
 
         strata.wake = { [weak self] in self?.wake() }
+        strata.onStatusBarChange = { [weak self] in
+            UIView.animate(withDuration: 0.2) { self?.setNeedsStatusBarAppearanceUpdate() }
+        }
         strata.onSelect = { [weak self] key in self?.select(key) }
         strata.onOpened = { [weak self] in self?.showStage() }
         strata.onClosed = { [weak self] in self?.arriveHome() }
@@ -87,6 +92,7 @@ final class RootViewController: UIViewController {
         pending.center = CGPoint(x: view.bounds.midX, y: view.bounds.height - bar / 2)
         toast.maxWidth = view.bounds.width - 40
         toast.top = view.safeAreaInsets.top + 8
+        statusTop = max(statusTop, view.safeAreaInsets.top)
         if screen == .launching, view.bounds.width > 0, view.window != nil { begin() }
     }
 
@@ -101,6 +107,10 @@ final class RootViewController: UIViewController {
         case .welcome, .opening, .stage, .review: return .lightContent
         }
     }
+
+    /// Die Schichten laufen bis zum oberen Rand. Uhrzeit und Schrift sollen sich dort nicht überlagern.
+    override var prefersStatusBarHidden: Bool { (screen == .home || screen == .closing) && strata.isUnderStatusBar }
+    override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation { .fade }
 
     // MARK: Start
 
@@ -216,7 +226,7 @@ final class RootViewController: UIViewController {
     }
 
     private func makeRows() -> [StrataView.RowModel] {
-        let height = Double(view.bounds.height), top = Double(view.safeAreaInsets.top)
+        let height = Double(view.bounds.height), top = Double(statusTop)
         stacks = [:]
         let count = Format.count(library.items), size = Format.size(library.items.totalBytes)
         var rows = [StrataView.RowModel(key: "marke", height: top + clamp(height * 0.135, 96, 124), cells: [

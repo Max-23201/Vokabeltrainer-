@@ -66,6 +66,9 @@ final class StrataView: UIView {
     private var needsLayer = true { didSet { if needsLayer { wake?() } } }
     /// Weckt den Takt der App, sobald es wieder etwas zu zeichnen gibt.
     var wake: (() -> Void)?
+    /// Ob Schichten unter die Statusleiste gescrollt sind
+    private(set) var isUnderStatusBar = false { didSet { if isUnderStatusBar != oldValue { onStatusBarChange?() } } }
+    var onStatusBarChange: (() -> Void)?
     /// Platz für den roten Knopf am unteren Rand
     var bottomSpace: Double = 0 { didSet { if bottomSpace != oldValue { updateContentSize() } } }
 
@@ -77,6 +80,7 @@ final class StrataView: UIView {
         scroll.backgroundColor = nil
         scroll.contentInsetAdjustmentBehavior = .never
         scroll.showsVerticalScrollIndicator = false
+        scroll.showsHorizontalScrollIndicator = false
         scroll.alwaysBounceVertical = true
         scroll.delegate = self
         scroll.onPress = { [weak self] point in self?.press(at: point) }
@@ -427,7 +431,10 @@ final class StrataView: UIView {
 }
 
 extension StrataView: UIScrollViewDelegate {
-    func scrollViewDidScroll(_ scrollView: UIScrollView) { needsLayer = true }
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        needsLayer = true
+        isUnderStatusBar = scrollView.contentOffset.y > 16
+    }
 }
 
 /// Meldet den aufgesetzten Finger sofort, auch wenn daraus ein Scrollen werden kann.

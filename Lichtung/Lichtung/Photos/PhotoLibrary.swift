@@ -150,13 +150,15 @@ final class PhotoLibrary: NSObject {
                 return ColorJob(key: key, assets: sample)
             }
             let readings = await Task.detached(priority: .utility) {
-                jobs.map { job in
-                    Palette.read(rgba: job.assets.flatMap { PixelGrid.load($0, columns: 16, rows: 20)?.rgba ?? [] })
+                jobs.map { job -> Palette.Reading? in
+                    let grids = job.assets.compactMap { PixelGrid.load($0, columns: 16, rows: 20) }
+                    return grids.isEmpty ? nil : Palette.read(rgba: grids.flatMap(\.rgba))
                 }
             }.value
             guard !Task.isCancelled else { return }
-            let colors = Palette.strata(readings, above: above)
-            for (job, color) in zip(jobs, colors) where facts.colors[job.key] == nil { facts.colors[job.key] = color }
+            let colors = Palette.strata(readings.map { $0 ?? Palette.Reading(peaks: [], colorfulness: 0) }, above: above)
+            // Liegen von einem Monat noch keine Bilder auf dem iPhone, behält er vorerst die Farbe seiner Jahreszeit.
+            for (index, job) in jobs.enumerated() where readings[index] != nil && facts.colors[job.key] == nil { facts.colors[job.key] = colors[index] }
             for stack in months { if case .month(let key) = stack.kind, let known = facts.colors[key] { stack.color = known } }
             facts.save()
             onUpdate?()
