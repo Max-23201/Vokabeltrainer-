@@ -30,6 +30,7 @@ final class RootViewController: UIViewController {
     private var openKey: String?
     private var needsReload = false
     private var isDeleting = false
+    private var isLoading = false
     private var link: CADisplayLink?
     private var lastTime = 0.0
     private var quietSince = 0.0
@@ -115,6 +116,10 @@ final class RootViewController: UIViewController {
     }
 
     private func load() async {
+        // Nach der Zugriffsfrage melden sich Knopf und App-Wechsel zugleich.
+        guard !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
         await library.reload()
         needsReload = false
         if library.items.isEmpty, library.access == .full {
@@ -139,7 +144,6 @@ final class RootViewController: UIViewController {
         screen = .welcome
         welcome.isHidden = false
         welcome.show(mode, renderer: dust.renderer, now: CACurrentMediaTime())
-        welcome.tag = mode == .first ? 0 : (mode == .denied ? 1 : 2)
     }
 
     private func startTapped() {
