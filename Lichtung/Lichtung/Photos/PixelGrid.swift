@@ -72,7 +72,7 @@ struct PixelGrid: Sendable {
         return SIMD3(Float(rgba[i]), Float(rgba[i + 1]), Float(rgba[i + 2])) / 255
     }
 
-    private static let context = CIContext(options: [.cacheIntermediates: false])
+    private static let context = CIContext(options: [.cacheIntermediates: false, .useSoftwareRenderer: true])
 
     /// Weich gezeichnete Fassung als Umgebungslicht der Bühne
     func glow() -> UIImage? {
