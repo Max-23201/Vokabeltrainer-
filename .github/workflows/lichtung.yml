@@ -1,0 +1,22 @@
+name: Lichtung
+
+on:
+  push:
+    branches: ['claude/**', main]
+    paths: ['Lichtung/**', '.github/workflows/lichtung.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  umgebung:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - name: Xcode und Simulatoren
+        run: |
+          echo "::notice title=Xcode::$(xcodebuild -version | tr '\n' ' ') $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"
+          echo "::notice title=SDK::$(xcodebuild -showsdks | grep -i ios | tr '\n' ' ')"
+          echo "::notice title=Simulatoren::$(xcrun simctl list devices available | grep -E 'iOS|iPhone' | tr '\n' ' ' | cut -c1-3500)"
+          echo "::notice title=Metal::$(xcrun --find metal 2>&1; xcrun metal --version 2>&1 | head -2 | tr '\n' ' ')"
