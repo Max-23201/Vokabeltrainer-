@@ -7,20 +7,47 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: lichtung-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  umgebung:
+  bauen:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-26-intel, macos-15, macos-15-intel]
+        os: [macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Xcode und Simulatoren
+      - uses: actions/checkout@v4
+
+      - name: Kompilieren
         run: |
-          echo "::notice title=Xcode::$(uname -m) $(sw_vers -productVersion) $(xcodebuild -version | tr '\n' ' ') $(ls -d /Applications/Xcode*.app | tr '\n' ' ')"
-          echo "::notice title=SDK::$(xcodebuild -showsdks | grep -i ios | tr '\n' ' ')"
-          echo "::notice title=Simulatoren::$(xcrun simctl list devices available | grep -E 'iOS|iPhone' | tr '\n' ' ' | cut -c1-3500)"
-          echo "::notice title=Metal::$(xcrun --find metal 2>&1; xcrun metal --version 2>&1 | head -2 | tr '\n' ' ')"
+          set -o pipefail
+          xcodebuild build-for-testing -project Lichtung/Lichtung.xcodeproj -scheme Lichtung \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO > bau.log 2>&1 || FEHLER=1
+          python3 - <<'PY'
+          import re
+          zeilen = open('bau.log', errors='replace').read().splitlines()
+          def melden(art, muster, titel):
+              l = []
+              for z in zeilen:
+                  if re.search(muster, z):
+                      z = z.replace('/Users/runner/work/Vokabeltrainer-/Vokabeltrainer-/Lichtung/', '').strip()
+                      if z not in l: l.append(z)
+              text, n = '', 0
+              for z in l[:160]:
+                  if len(text) + len(z) > 3600:
+                      print(f'::{art} title={titel}::' + text); text = ''; n += 1
+                      if n > 8: break
+                  text += z.replace('%', '%25') + '%0A'
+              if text and n <= 8: print(f'::{art} title={titel}::' + text)
+          melden('error', r'error:|\*\* .*FAILED', 'Fehler')
+          melden('warning', r'warning:', 'Warnungen')
+          PY
+          exit ${FEHLER:-0}
