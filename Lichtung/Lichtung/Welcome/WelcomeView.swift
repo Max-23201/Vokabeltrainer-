@@ -103,7 +103,7 @@ final class WelcomeView: UIView {
             let warm = Float(0.78 + 0.22 * pick)
             return SIMD3(warm, warm * 0.965, warm * 0.86)
         }
-        swarm = GrainSwarm.make(renderer: renderer, size: bounds.size, lines: Motion.isReduced ? nameLines : nameLines, sources: [source], darkens: false)
+        swarm = GrainSwarm.make(renderer: renderer, size: bounds.size, lines: nameLines, sources: [source], darkens: false)
     }
 
     func stop() {

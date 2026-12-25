@@ -37,13 +37,13 @@ function messen() {
 }
 const balken = () => Math.round(klemm(H * .128, 88, 112)) + sB;
 
-const mbText = mb => mb >= 1000 ? (mb / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : mb.toLocaleString('de-DE', { maximumFractionDigits: mb < 100 ? 1 : 0 }) + ' MB';
+const mbText = mb => mb < .95 ? (mb ? Math.max(1, Math.round(mb * 1000)) : 0) + ' KB' : mb >= 1000 ? (mb / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' GB' : mb.toLocaleString('de-DE', { maximumFractionDigits: mb < 100 ? 1 : 0 }) + ' MB';
 const anzahl = n => n + (n === 1 ? ' Foto' : ' Fotos');
 const MON = ['JAN', 'FEB', 'MÄR', 'APR', 'MAI', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEZ'];
 const datum = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }), uhr = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }), monatLang = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' });
 
 // ───────────────────────── Mediathek ─────────────────────────
-let fotos = [], atlas = null, atlasPix = null, stapel = {}, monate = [], eigene = false;
+let fotos = [], atlas = null, atlasPix = null, stapel = {}, monate = [];
 const weg = new Set(), bleibt = new Set(); let gesamtWeg = 0, gesamtMB = 0;
 const offen = f => !weg.has(f) && !bleibt.has(f), mbVon = l => [...l].reduce((s, f) => s + f.mb, 0);
 
@@ -63,9 +63,7 @@ function ordnen() {
   const farben = Farben.schichten(gipfel);
   monate = [...gruppen.entries()].map(([k, l], i) => ({ key: 'm' + k, label: MON[k % 12] + ' ' + String(Math.floor(k / 12)).slice(2), name: monatLang.format(l[0].t), fotos: l, farbe: farben[i] }));
   const misch = [...fotos]; for (let i = misch.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [misch[i], misch[j]] = [misch[j], misch[i]]; }
-  let an = fotos.filter(f => f.t.getMonth() === heute.getMonth() && f.t.getDate() === heute.getDate() && f.t.getFullYear() < heute.getFullYear());
-  if (!an.length) an = fotos.filter(f => f.t.getFullYear() < fotos[0].t.getFullYear()).slice(0, 4);
-  if (!an.length) an = fotos.slice(-3);
+  const an = fotos.filter(f => f.t.getMonth() === heute.getMonth() && f.t.getDate() === heute.getDate() && f.t.getFullYear() < heute.getFullYear());
   stapel = {
     heute: { key: 'heute', label: 'HEUTE', name: 'An diesem Tag', fotos: an, farbe: INK, invers: true },
     neu: { key: 'neu', label: 'NEU', name: 'Zuletzt', fotos: fotos.slice(0, 6), farbe: INK, invers: true },
@@ -79,12 +77,16 @@ let zeilen = [], auf = null, schirm = 'start', wabbel = new Feder(0, 120, 11), w
 const wippe = new Feder(0, 260, 19), wippeAuf = new Feder(0, 170, 22);
 
 function zeilenBauen(animiert = true, verzug = 0) {
-  const alt = new Map(zeilen.map(z => [z.key, z.hf])), max = Math.max(1, ...monate.map(m => mbVon(m.fotos)));
+  const alt = new Map(zeilen.map(z => [z.key, z.hf])), leer = !fotos.length, max = Math.max(1, ...monate.map(m => mbVon(m.fotos)));
   const neu = [{ key: 'marke', h: sT + klemm(H * .135, 96, 124), zellen: [{ art: 'marke', label: 'LICHTUNG', farbe: PAPIER }] }];
+  if (leer) { // Start: noch keine Fotos ausgewählt
+    const h = Math.max(110, (H - neu[0].h) / 3);
+    for (const [label, farbe, links, rechts] of [['DEINE', '#FFC53D', 'Fotos aus deiner Mediathek auswählen', ''], ['FOTOS', '#FF4B2B', 'Sie bleiben auf deinem Gerät', ''], ['WÄHLEN', '#4AA8FF', 'Vorschau im Browser', 'löscht nichts']]) neu.push({ key: 'wahl' + label, h, zellen: [{ art: 'eigene', name: 'Eigene Fotos auswählen', label, farbe, links, rechts }] });
+  }
   const k = [stapel.heute, stapel.neu].filter(s => s?.fotos.length), k2 = [stapel.zufall, stapel.screens].filter(s => s?.fotos.length);
   for (const g of [k, k2]) if (g.length) neu.push({ key: g[0].key, h: klemm(H * .105, 84, 96), zellen: g });
   for (const m of monate) neu.push({ key: m.key, h: m.fotos.every(f => !offen(f)) ? 58 : 72 + 128 * Math.sqrt(mbVon(m.fotos) / max), zellen: [m] });
-  neu.push({ key: 'eigene', h: 118, zellen: [{ art: 'eigene', label: eigene ? 'DEMO' : 'DEINE', farbe: PAPIER }] });
+  if (!leer) neu.push({ key: 'eigene', h: 118, zellen: [{ art: 'eigene', name: 'Andere Fotos auswählen', label: 'ANDERE', farbe: PAPIER, links: 'Andere Fotos auswählen', rechts: 'löscht nichts' }] });
   for (const z of neu) { z.hf = alt.get(z.key) || new Feder(animiert ? 0 : z.h, 150, 17); z.ziel = z.h; if (!animiert) z.hf.setz(z.h); }
   if (animiert) neu.forEach((z, i) => { if (verzug) { z.hf.setz(0); z.los = jetzt() + 80 + i * verzug; } else z.hf.z = z.h; });
   zeilen = neu; hoeheSetzen(); knoepfe();
@@ -92,7 +94,7 @@ function zeilenBauen(animiert = true, verzug = 0) {
 function hoeheSetzen() { inhalt.style.height = zeilen.reduce((s, z) => s + z.ziel, 0) + (weg.size ? balken() - sB * .4 : sB) + 'px'; }
 function knoepfe() { // unsichtbare, aber fokussier- und vorlesbare Knöpfe
   inhalt.textContent = ''; let y = 0;
-  for (const z of zeilen) { z.zellen.forEach((c, i) => { if (c.art === 'marke') return; const b = document.createElement('button'), n = c.fotos?.filter(offen).length; b.textContent = c.fotos ? `${c.name}: ${anzahl(c.fotos.length)}, ${mbText(mbVon(c.fotos))}, ${n ? n + ' offen' : 'sortiert'}` : c.label; b.style.cssText = `top:${y}px;left:${i / z.zellen.length * 100}%;width:${100 / z.zellen.length}%;height:${z.ziel}px`; b.onclick = e => { e.stopPropagation(); oeffnen(c); }; inhalt.append(b); }); y += z.ziel; }
+  for (const z of zeilen) { z.zellen.forEach((c, i) => { if (c.art === 'marke') return; const b = document.createElement('button'), n = c.fotos?.filter(offen).length; b.textContent = c.art === 'eigene' ? c.name : c.fotos ? `${c.name}: ${anzahl(c.fotos.length)}, ${mbText(mbVon(c.fotos))}, ${n ? n + ' offen' : 'sortiert'}` : c.label; b.style.cssText = `top:${y}px;left:${i / z.zellen.length * 100}%;width:${100 / z.zellen.length}%;height:${z.ziel}px`; b.onclick = e => { e.stopPropagation(); oeffnen(c); }; inhalt.append(b); }); y += z.ziel; }
 }
 
 // Linse: Inhalt liegt wie auf einer Trommel, zum Rand hin werden Bänder flacher und Buchstaben breiter
@@ -125,8 +127,8 @@ function zelle(c, x0, y0, x1, y1, o = {}) {
   const ih = mitInfo * 19, ty = y0 + padY + ih, th = h - 2 * padY - ih;
   if (infoA > .01) {
     const y = y0 + padY + 10.5; let l = '', r = '';
-    if (c.art === 'marke') { l = anzahl(fotos.length); r = mbText(mbVon(fotos)); }
-    else if (c.art === 'eigene') { l = eigene ? 'Zurück zu den Beispielfotos' : 'Mit eigenen Fotos ausprobieren'; r = eigene ? '' : 'löscht nichts'; }
+    if (c.art === 'marke') { if (fotos.length) { l = anzahl(fotos.length); r = mbText(mbVon(fotos)); } }
+    else if (c.art === 'eigene') { l = c.links; r = c.rechts; }
     else { l = fertig ? 'Sortiert' : off < n ? `${off} von ${n} offen` : anzahl(n); r = w > 220 ? mbText(mbVon(c.fotos)) : ''; }
     const yy = c.art === 'marke' ? y + sT * (1 - klemm((o.st || 0) / 60)) : y; infoText(l, x0 + padX + 1, yy, false, ink, infoA * (fertig ? .6 : 1)); infoText(r, x1 - padX - 1, yy, true, ink, infoA * (fertig ? .6 : 1));
   }
@@ -193,7 +195,7 @@ let umgI = 0; function umgebung(f) {
 
 function oeffnen(c, zeile) {
   if (schirm !== 'start' || auf || !c) return;
-  if (c.art === 'marke') return; if (c.art === 'eigene') { if (eigene) demoLaden(); else $('#datei').click(); return; }
+  if (c.art === 'marke') return; if (c.art === 'eigene') { $('#datei').click(); return; }
   const liste = c.fotos.filter(offen); if (!liste.length) { const w = c.fotos.filter(f => weg.has(f)); if (w.length) return pruefen(); return melden(`${c.name} ist sortiert`); }
   zeile ||= zeilen.find(z => z.zellen.includes(c)); auf = { zeile, c, j: zeile.zellen.indexOf(c), k: new Feder(0, 150, 21), flut: 0, t0: jetzt(), richtung: 1 }; auf.k.z = 1;
   sitzung = { c, liste, i: 0, verlauf: [], bleibt: 0 }; liste.slice(0, 3).forEach(laden); wecken(3000);
@@ -287,7 +289,7 @@ function pruefenZu() { $('#pruefen').hidden = true; schirm = 'start'; auf = null
 // ───────────────────────── Finale: Staub wird Platz ─────────────────────────
 let fin = null; const finger = new Float32Array(18), fingerF = Array.from({ length: 6 }, () => new Feder(0, 26, 7)); let fingerI = 0, fingerP = [0, 0];
 function fragen() {
-  if (!weg.size) return; $('#fT').textContent = `${anzahl(weg.size)} löschen?`; $('#fB').textContent = eigene ? 'In der Vorschau passiert deinen Fotos nichts. In der App fragt hier iOS nach, danach liegen sie 30 Tage in „Zuletzt gelöscht“.' : 'In der App fragt an dieser Stelle iOS nach. Danach liegen die Fotos noch 30 Tage in „Zuletzt gelöscht“.'; $('#frage').hidden = false; $('#fNein').focus({ preventScroll: true });
+  if (!weg.size) return; $('#fT').textContent = `${anzahl(weg.size)} löschen?`; $('#fB').textContent = 'Im Browser passiert deinen Fotos nichts, das darf nur die iPhone-App. Dort fragt hier iOS nach, danach liegen sie 30 Tage in „Zuletzt gelöscht“.'; $('#frage').hidden = false; $('#fNein').focus({ preventScroll: true });
 }
 function zahlPunkte(oben, unten, n) { // zufällige Punkte innerhalb der Ziffern
   const c = document.createElement('canvas'); c.width = Math.ceil(W); c.height = Math.ceil(H); const k = c.getContext('2d', { willReadFrequently: true }); k.beginPath(); const [a, b] = oben;
@@ -304,7 +306,7 @@ function finale() {
   }
   gesamtWeg += n; gesamtMB += mb; fin = { t0: jetzt(), hoch, text, band: new Feder(0, 150, 20), korn: Math.sqrt(W * H / 335000) * 2.5 }; schirm = 'finale'; motten = []; mottenSenden();
   $('#pruefen').hidden = true; $('#finale').hidden = false; const ft = $('#fText'); ft.classList.remove('an'); ft.style.top = hoch.y0 + hoch.h1 + hoch.h2 + hoch.luft + 22 + 'px';
-  ft.children[1].textContent = `${anzahl(n)} losgelassen. ${gesamtWeg > n ? `Insgesamt sind es jetzt ${gesamtWeg} mit ${mbText(gesamtMB)}.` : ruhig ? '' : 'Fahr mit dem Finger durch die Zahl.'}`; ft.children[2].textContent = 'Auf dem iPhone wird der Platz frei, sobald du in Fotos „Zuletzt gelöscht“ leerst.';
+  ft.children[1].textContent = `${anzahl(n)} losgelassen. ${gesamtWeg > n ? `Insgesamt sind es jetzt ${gesamtWeg} mit ${mbText(gesamtMB)}.` : ruhig ? '' : 'Fahr mit dem Finger durch die Zahl.'}`; ft.children[2].textContent = 'Das war nur die Vorschau: Deine Fotos sind alle noch da. Wirklich löschen kann die iPhone-App.';
   navigator.vibrate?.([12, 40, 12, 40, 30]); setTimeout(() => ft.classList.add('an'), ruhig ? 100 : 2500); setTimeout(() => { if (fin) fin.band.z = 1; }, ruhig ? 200 : 3100); wecken(5000);
 }
 function finaleMalen(t) {
@@ -363,17 +365,16 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#frage').hi
 new ResizeObserver(() => messen()).observe(app);
 
 // ───────────────────────── Laden ─────────────────────────
-const bitmap = async u => createImageBitmap(await (await fetch(u)).blob());
 function zuruecksetzen() { weg.clear(); bleibt.clear(); fotos.forEach(f => f.tex === 'da' && staub.vergiss(f.id)); zeilen = []; scroll.scrollTop = 0; }
-async function demoLaden() {
-  atlas = await bitmap('atlas.jpg'); if (fotos.length) zuruecksetzen(); eigene = false;
-  fotos = MEDIATHEK.map(f => ({ ...f, t: new Date(f.t), quelle: () => bitmap(`fotos/${f.id}.jpg`) })); atlasLesen(); ordnen(); zeilenBauen(true, 42); wecken(4000);
-}
+const aufnahme = async f => { // Datum aus den Exif-Daten, sonst das der Datei
+  const m = new TextDecoder('latin1').decode(await f.slice(0, 131072).arrayBuffer()).match(/((?:19|20)\d\d):([01]\d):([0-3]\d) ([0-2]\d):([0-5]\d):([0-5]\d)/);
+  return m ? new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : new Date(f.lastModified || Date.now());
+};
 $('#datei').onchange = async e => { // eigene Bilder: bleiben im Browser
   const l = [...e.target.files].filter(f => /^image\//.test(f.type) || /\.(heic|jpe?g|png|webp)$/i.test(f.name)).slice(0, 300); e.target.value = ''; if (!l.length) return; const cw = 150, ch = 200, sp = 12, c = document.createElement('canvas'); c.width = cw * sp; c.height = ch * Math.ceil(l.length / sp); const k = c.getContext('2d'), neu = []; k.imageSmoothingQuality = 'high'; const la = $('#lade'); la.classList.remove('weg');
-  for (let i = 0; i < l.length; i++) { try { const b = await createImageBitmap(l[i]), s = Math.min(cw / b.width, ch / b.height), a = [(neu.length % sp) * cw, (neu.length / sp | 0) * ch, Math.max(1, b.width * s | 0), Math.max(1, b.height * s | 0)]; k.drawImage(b, ...a); neu.push({ id: 'e' + i + '_' + l[i].size, t: new Date(l[i].lastModified || Date.now()), mb: l[i].size / 1e6, w: b.width, h: b.height, a, quelle: async () => { const q = await createImageBitmap(l[i]), m = 1600 / Math.max(q.width, q.height); if (m >= 1) return q; const o = document.createElement('canvas'); o.width = q.width * m; o.height = q.height * m; o.getContext('2d').drawImage(q, 0, 0, o.width, o.height); q.close(); return o; } }); b.close(); } catch { } $('#lade u').style.width = (i + 1) / l.length * 100 + '%'; }
-  la.classList.add('weg'); if (!neu.length) return melden('Diese Bilder lassen sich hier nicht öffnen'); zuruecksetzen(); eigene = true; fotos = neu; atlas = c; atlasLesen(); ordnen(); zeilenBauen(true, 42); wecken(4000);
+  for (let i = 0; i < l.length; i++) { try { const b = await createImageBitmap(l[i]), s = Math.min(cw / b.width, ch / b.height), a = [(neu.length % sp) * cw, (neu.length / sp | 0) * ch, Math.max(1, b.width * s | 0), Math.max(1, b.height * s | 0)]; k.drawImage(b, ...a); neu.push({ id: 'e' + i + '_' + l[i].size, t: await aufnahme(l[i]), mb: l[i].size / 1e6, w: b.width, h: b.height, a, quelle: async () => { const q = await createImageBitmap(l[i]), m = 1600 / Math.max(q.width, q.height); if (m >= 1) return q; const o = document.createElement('canvas'); o.width = q.width * m; o.height = q.height * m; o.getContext('2d').drawImage(q, 0, 0, o.width, o.height); q.close(); return o; } }); b.close(); } catch { } $('#lade u').style.width = (i + 1) / l.length * 100 + '%'; }
+  la.classList.add('weg'); if (!neu.length) return melden('Diese Bilder lassen sich hier nicht öffnen'); zuruecksetzen(); fotos = neu; atlas = c; atlasLesen(); ordnen(); zeilenBauen(true, 42); wecken(4000);
 };
-(async () => { try { $('#lade u').style.width = '60%'; await demoLaden(); messen(); zeilenBauen(true, 42); $('#lade').classList.add('weg'); wecken(4000); requestAnimationFrame(takt); } catch (e) { console.error(e); $('#lade b').textContent = 'Laden hat nicht geklappt'; } })();
+(async () => { try { $('#lade u').style.width = '60%'; messen(); ordnen(); zeilenBauen(true, 42); $('#lade').classList.add('weg'); wecken(4000); requestAnimationFrame(takt); } catch (e) { console.error(e); $('#lade b').textContent = 'Laden hat nicht geklappt'; } })();
 window.LICHTUNG = { get schirm() { return schirm; }, get karten() { return karten; }, weg, bleibt, tippen, undo, wecken, oeffne: k => { const c = [...Object.values(stapel), ...monate].find(q => q.key === k || q.label === k); oeffnen(c); } };
 }

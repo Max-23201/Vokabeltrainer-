@@ -126,8 +126,10 @@ final class StrataView: UIView {
                 row.height.snap(to: 0)
                 row.startsAt = now + 0.08 + Double(min(index, 14)) * delay
             } else if animated, !Motion.isReduced {
-                row.height.target = model.height
+                // Wartet die Zeile noch auf ihren Auftritt, bleibt es bei der Reihenfolge.
+                if row.startsAt == nil { row.height.target = model.height }
             } else {
+                row.startsAt = nil
                 row.height.snap(to: model.height)
             }
             return row
@@ -372,7 +374,8 @@ final class StrataView: UIView {
     }
 
     @objc private func tap(_ gesture: UITapGestureRecognizer) {
-        guard transition == nil, let (_, cell) = hit(gesture.location(in: self)), cell.model.isSelectable else { return }
+        // Ein Tipp, der nur das Ausrollen anhält, soll nichts öffnen.
+        guard transition == nil, !scroll.wasMoving, let (_, cell) = hit(gesture.location(in: self)), cell.model.isSelectable else { return }
         onSelect?(cell.model.key)
     }
 
@@ -389,18 +392,22 @@ final class StrataView: UIView {
     }
 
     private func rebuildProxies() {
-        proxies.subviews.forEach { $0.removeFromSuperview() }
-        for row in rows {
-            for cell in row.cells {
+        let models = rows.flatMap { $0.cells.map(\.model) }
+        // Bestehende Stellvertreter bleiben, damit VoiceOver beim Aktualisieren nicht die Stelle verliert.
+        if proxies.subviews.map({ ($0 as? Proxy)?.key }) != models.map(\.key) {
+            proxies.subviews.forEach { $0.removeFromSuperview() }
+            for model in models {
                 let proxy = Proxy()
-                proxy.key = cell.model.key
+                proxy.key = model.key
                 proxy.isAccessibilityElement = true
-                proxy.accessibilityLabel = cell.model.accessibilityLabel
-                proxy.accessibilityIdentifier = cell.model.key
-                proxy.accessibilityTraits = cell.model.isSelectable ? .button : .header
-                proxy.action = { [weak self] key in if self?.transition == nil, cell.model.isSelectable { self?.onSelect?(key) } }
+                proxy.accessibilityIdentifier = model.key
                 proxies.addSubview(proxy)
             }
+        }
+        for (view, model) in zip(proxies.subviews, models) {
+            view.accessibilityLabel = model.accessibilityLabel
+            view.accessibilityTraits = model.isSelectable ? .button : .header
+            (view as? Proxy)?.action = { [weak self] key in if self?.transition == nil, model.isSelectable { self?.onSelect?(key) } }
         }
         layoutProxies()
     }
@@ -426,10 +433,17 @@ extension StrataView: UIScrollViewDelegate {
 /// Meldet den aufgesetzten Finger sofort, auch wenn daraus ein Scrollen werden kann.
 private final class PressScrollView: UIScrollView {
     var onPress: ((CGPoint?) -> Void)?
+    /// Ob die Liste noch ausrollte, als der Finger aufsetzte
+    private(set) var wasMoving = false
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if event?.type == .touches { wasMoving = isDecelerating }
+        return super.hitTest(point, with: event)
+    }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesBegan(touches, with: event)
-        if let superview, !isDecelerating { onPress?(touches.first?.location(in: superview)) }
+        if let superview, !wasMoving { onPress?(touches.first?.location(in: superview)) }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {

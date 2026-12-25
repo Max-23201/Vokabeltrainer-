@@ -22,6 +22,7 @@ final class PhotoLibrary: NSObject {
     private let manager = PHCachingImageManager()
     private let facts = PhotoFacts()
     private var analysis: Task<Void, Never>?
+    private var indexing: Task<Void, Never>?
     private var isObserving = false
 
     // MARK: Zugriff
@@ -92,6 +93,13 @@ final class PhotoLibrary: NSObject {
         // Aufnahmen ohne Aufnahmedatum können aus der Reihe fallen.
         items.sort { $0.date > $1.date }
         return Snapshot(fetch: fetch, items: items, positions: positions)
+    }
+
+    nonisolated private static func positions(in snapshot: Snapshot) -> [String: Int] {
+        var positions: [String: Int] = [:]
+        positions.reserveCapacity(snapshot.fetch.count)
+        snapshot.fetch.enumerateObjects { asset, index, _ in positions[asset.localIdentifier] = index }
+        return positions
     }
 
     /// Bildet die Stapel neu. Bereits gewählte Farben bleiben.
@@ -269,8 +277,14 @@ extension PhotoLibrary: PHPhotoLibraryChangeObserver {
     nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
         Task { @MainActor [weak self] in
             guard let self, let fetch = self.fetch, let details = changeInstance.changeDetails(for: fetch) else { return }
-            self.fetch = details.fetchResultAfterChanges
+            let fresh = Snapshot(fetch: details.fetchResultAfterChanges, items: [], positions: [:])
+            self.fetch = fresh.fetch
             self.positions = [:]
+            self.indexing?.cancel()
+            self.indexing = Task { [weak self] in
+                let positions = await Task.detached(priority: .utility) { Self.positions(in: fresh) }.value
+                if !Task.isCancelled, self?.fetch === fresh.fetch { self?.positions = positions }
+            }
             // Nur Zu- und Abgänge zählen. Dass iOS Vorschaubilder nachlädt, ist unwichtig.
             let known = Set(self.items.map(\.id))
             let removed = details.removedObjects.contains { known.contains($0.localIdentifier) }

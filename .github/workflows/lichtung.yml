@@ -18,13 +18,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel, macos-26]
+        os: [macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Simulator anlegen
         run: |
@@ -63,7 +63,7 @@ jobs:
         run: |
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          xcrun simctl addmedia "$UDID" Lichtung/Vorschau/fotos/*.jpg Lichtung/Testmedien/*.mp4
+          xcrun simctl addmedia "$UDID" Lichtung/Testmedien/fotos/*.jpg Lichtung/Testmedien/*.mp4
           xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Lichtung.app
           xcrun simctl privacy "$UDID" grant photos io.github.max23201.lichtung
 
@@ -102,6 +102,7 @@ jobs:
                   for a in t['attachments']:
                       name = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
                       q = 'anhaenge/' + a['exportedFileName']
+                      if q.endswith('.txt'): continue
                       if q.endswith(('.png', '.jpg', '.jpeg', '.heic')):
                           subprocess.run(['sips', '-Z', '1311', '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', q, '--out', 'k.jpg'], capture_output=True); q = 'k.jpg'
                       elif os.path.getsize(q) > 3_000_000: continue

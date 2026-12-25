@@ -141,8 +141,9 @@ final class StageView: UIView {
     private var barHeight: CGFloat { Theme.bandHeight(in: bounds.height) + safeAreaInsets.bottom }
 
     private func layoutBar() {
+        // Schwingt der Balken beim Aufgehen über, dehnt er sich, statt unten eine Lücke zu lassen.
         let height = barHeight
-        seesaw.frame = CGRect(x: 0, y: bounds.height - height * barReveal.value, width: bounds.width, height: height)
+        seesaw.frame = CGRect(x: 0, y: bounds.height - height * barReveal.value, width: bounds.width, height: height * max(1, barReveal.value))
         seesaw.update(balance: balance.value)
     }
 

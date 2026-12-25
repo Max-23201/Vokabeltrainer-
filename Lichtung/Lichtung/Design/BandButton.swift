@@ -27,8 +27,8 @@ final class BandButton: UIControl {
         trailingLabel.textAlignment = .right
         isAccessibilityElement = true
         accessibilityTraits = .button
-        addTarget(self, action: #selector(press), for: [.touchDown, .touchDragEnter])
-        addTarget(self, action: #selector(release), for: [.touchUpInside, .touchUpOutside, .touchDragExit, .touchCancel])
+        addTarget(self, action: #selector(pressDown), for: [.touchDown, .touchDragEnter])
+        addTarget(self, action: #selector(letGo), for: [.touchUpInside, .touchUpOutside, .touchDragExit, .touchCancel])
     }
 
     @available(*, unavailable)
@@ -85,6 +85,6 @@ final class BandButton: UIControl {
         CATransaction.immediately { letters.path = goal }
     }
 
-    @objc private func press() { bend(pressed: true) }
-    @objc private func release() { bend(pressed: false) }
+    @objc private func pressDown() { bend(pressed: true) }
+    @objc private func letGo() { bend(pressed: false) }
 }

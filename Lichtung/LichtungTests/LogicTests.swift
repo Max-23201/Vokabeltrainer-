@@ -115,6 +115,9 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Format.size(318_400_000), "318 MB")
         XCTAssertEqual(Format.size(999_600_000), "1 GB")
         XCTAssertEqual(Format.size(1_240_000_000), "1,2 GB")
+        XCTAssertEqual(Format.size(1_000_000), "1 MB")
+        XCTAssertEqual(Format.size(686_000), "686 KB")
+        XCTAssertEqual(Format.size(120), "1 KB")
         XCTAssertEqual(Format.size(0), "0 MB")
     }
 

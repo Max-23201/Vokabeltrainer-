@@ -16,6 +16,7 @@ enum Format {
     /// Speichergröße, getrennt in Zahl und Einheit (dezimal wie in den iOS-Einstellungen)
     static func sizeParts(_ bytes: Int64) -> (value: String, unit: String) {
         let mb = Double(max(0, bytes)) / 1_000_000
+        if bytes > 0, mb < 0.95 { return (number(max(1, mb * 1000), digits: 0), "KB") }
         if mb >= 999.5 {
             let gb = mb / 1000
             return (number(gb, digits: gb < 100 ? 1 : 0), "GB")
