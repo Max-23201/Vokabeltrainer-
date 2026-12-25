@@ -71,7 +71,7 @@ final class VideoFeed {
         }
     }
 
-    static func quarterTurns(of transform: CGAffineTransform) -> Int {
+    nonisolated static func quarterTurns(of transform: CGAffineTransform) -> Int {
         let angle = atan2(transform.b, transform.a)
         return ((Int((angle / (.pi / 2)).rounded()) % 4) + 4) % 4
     }

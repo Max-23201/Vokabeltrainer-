@@ -7,7 +7,7 @@ final class AblaufTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-demoGezeigt", "YES"]
+        app.launchArguments = ["-demoGezeigt", "YES", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
     }
 
     private func snap(_ name: String) {
@@ -135,5 +135,36 @@ final class AblaufTests: XCTestCase {
         app.terminate()
         app.launch()
         XCTAssertTrue(app.buttons["pruefen"].firstMatch.waitForExistence(timeout: 30), "Vorgemerktes ist nach dem Neustart weg")
+    }
+
+    func testVideoImStapel() {
+        app.launch()
+        XCTAssertTrue(app.otherElements["marke"].firstMatch.waitForExistence(timeout: 30))
+        pause(2)
+        let videos = app.buttons["videos"].firstMatch
+        XCTAssertTrue(videos.waitForExistence(timeout: 5), "Der Stapel mit Videos fehlt")
+        videos.tap()
+        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 10))
+        pause(3)
+        snap("v-video")
+    }
+
+    /// Läuft zuletzt, weil der Zugriff auf die Fotos zurückgesetzt wird.
+    func testWillkommen() {
+        app.resetAuthorizationStatus(for: .photos)
+        app.launch()
+        let button = app.buttons["los"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "Der Willkommensbildschirm fehlt")
+        pause(1.2)
+        snap("0-willkommen-staub")
+        pause(4)
+        snap("0-willkommen")
+        button.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.alerts.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'full' OR label CONTAINS[c] 'voll' OR label CONTAINS[c] 'alle'")).firstMatch
+        XCTAssertTrue(allow.waitForExistence(timeout: 15), "iOS fragt nicht nach dem Zugriff")
+        snap("0-zugriff")
+        allow.tap()
+        XCTAssertTrue(app.otherElements["marke"].firstMatch.waitForExistence(timeout: 30), "Nach der Erlaubnis erscheint die Übersicht nicht")
     }
 }

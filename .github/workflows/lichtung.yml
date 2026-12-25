@@ -14,21 +14,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  bauen:
+  testen:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel]
+        os: [macos-26-intel, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      - name: Simulator anlegen
+        run: |
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS' in r['name']][-1])")
+          ID=$(xcrun simctl create Lichtung "iPhone 17 Pro" "$RT")
+          echo "UDID=$ID" >> "$GITHUB_ENV"
+          (xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b) > boot.log 2>&1 &
+          echo "::notice title=Simulator::$RT $ID"
 
       - name: Kompilieren
         run: |
-          set -o pipefail
           xcodebuild build-for-testing -project Lichtung/Lichtung.xcodeproj -scheme Lichtung \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO > bau.log 2>&1 || FEHLER=1
           python3 - <<'PY'
@@ -37,7 +44,7 @@ jobs:
           def melden(art, muster, titel):
               l = []
               for z in zeilen:
-                  if re.search(muster, z):
+                  if re.search(muster, z) and 'appintentsmetadata' not in z:
                       z = z.replace('/Users/runner/work/Vokabeltrainer-/Vokabeltrainer-/Lichtung/', '').strip()
                       if z not in l: l.append(z)
               text, n = '', 0
@@ -51,3 +58,56 @@ jobs:
           melden('warning', r'warning:', 'Warnungen')
           PY
           exit ${FEHLER:-0}
+
+      - name: Mediathek füllen
+        run: |
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl addmedia "$UDID" Lichtung/Vorschau/fotos/*.jpg Lichtung/Testmedien/*.mp4
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Lichtung.app
+          xcrun simctl privacy "$UDID" grant photos io.github.max23201.lichtung
+
+      - name: Testen
+        run: |
+          (xcrun simctl io "$UDID" recordVideo --codec h264 --force ablauf.mp4 > /dev/null 2>&1 & echo $! > film.pid)
+          xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build \
+            -destination "id=$UDID" -parallel-testing-enabled NO -resultBundlePath ergebnis.xcresult > test.log 2>&1 || FEHLER=1
+          kill -INT "$(cat film.pid)" || true; sleep 4
+          python3 - <<'PY'
+          import re
+          z = open('test.log', errors='replace').read().splitlines()
+          aus = [l.replace('/Users/runner/work/Vokabeltrainer-/Vokabeltrainer-/Lichtung/', '').strip() for l in z if re.search(r"Test [Cc]ase .*(passed|failed|skipped)|: error:|Executed \d+|Fatal|crash|Staub-Renderer|Restarting", l)]
+          text = ''; n = 0
+          for l in aus:
+              if len(text) + len(l) > 3600: print('::notice title=Tests::' + text); text = ''; n += 1
+              text += l.replace('%', '%25') + '%0A'
+          if n < 9: print('::notice title=Tests::' + text)
+          PY
+          exit ${FEHLER:-0}
+
+      - name: Bilder ablegen
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path ergebnis.xcresult --output-path anhaenge || true
+          python3 - <<'PY'
+          import json, os, re, subprocess, base64
+          repo = os.environ['GITHUB_REPOSITORY']; zeilen = []
+          def blob(pfad):
+              daten = base64.b64encode(open(pfad, 'rb').read()).decode()
+              json.dump({'content': daten, 'encoding': 'base64'}, open('k.json', 'w'))
+              r = subprocess.run(['gh', 'api', f'repos/{repo}/git/blobs', '--input', 'k.json', '--jq', '.sha'], capture_output=True, text=True)
+              return r.stdout.strip() or r.stderr[:200]
+          try:
+              for t in json.load(open('anhaenge/manifest.json')):
+                  for a in t['attachments']:
+                      name = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
+                      q = 'anhaenge/' + a['exportedFileName']
+                      if q.endswith(('.png', '.jpg', '.jpeg', '.heic')):
+                          subprocess.run(['sips', '-Z', '1311', '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', q, '--out', 'k.jpg'], capture_output=True); q = 'k.jpg'
+                      elif os.path.getsize(q) > 3_000_000: continue
+                      zeilen.append(f"{name} {blob(q)}")
+          except Exception as e: zeilen.append(repr(e))
+          for f in ('test.log', 'ablauf.mp4', 'boot.log'):
+              if os.path.exists(f) and os.path.getsize(f) < 30_000_000: zeilen.append(f"{f} {blob(f)}")
+          print('::notice title=Bilder::' + '%0A'.join(zeilen))
+          PY
