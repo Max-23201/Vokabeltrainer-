@@ -4,6 +4,8 @@ import Foundation
 final class Stack {
     enum Kind: Hashable {
         case month(Int)
+        /// Aufnahmen ohne brauchbares Datum
+        case undated
         case today, recent, random, screens, videos, large
     }
 
@@ -31,15 +33,20 @@ final class Stack {
 enum Stacks {
     static let monthLabels = ["JAN", "FEB", "MÄR", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"]
 
+    /// Älter ist kein Foto. Frühere Angaben stammen aus beschädigten Dateien.
+    static let firstPhoto = Date(timeIntervalSince1970: -4_544_000_000)
+
     /// `items` muss absteigend nach Datum sortiert sein.
     static func months(_ items: [PhotoItem], calendar: Calendar = .current) -> [Stack] {
         var result: [Stack] = []
         var start = 0
-        while start < items.count {
+        // Aufnahmen ohne brauchbares Datum stehen am Ende der Liste und bekommen einen eigenen Stapel.
+        let dated = slice(items, in: DateInterval(start: firstPhoto, end: .distantFuture)).endIndex
+        while start < dated {
             let date = items[start].date
             guard let interval = calendar.dateInterval(of: .month, for: date) else { break }
             var end = start + 1
-            while end < items.count, items[end].date >= interval.start { end += 1 }
+            while end < dated, items[end].date >= interval.start { end += 1 }
             let parts = calendar.dateComponents([.year, .month], from: date)
             let year = parts.year ?? 0, month = (parts.month ?? 1) - 1
             let short = String(format: "%02d", ((year % 100) + 100) % 100)
@@ -52,7 +59,14 @@ enum Stacks {
             ))
             start = end
         }
+        if start < items.count {
+            result.append(Stack(kind: .undated, label: "OHNE DATUM", name: "Ohne Datum", items: Array(items[start...]), color: Swatch(l: 0.80, c: 0.018, h: 80)))
+        }
         return result
+    }
+
+    static func largest(_ items: [PhotoItem]) -> Stack {
+        Stack(kind: .large, label: "GROSS", name: "Größte Dateien", items: Array(items.sorted { $0.bytes > $1.bytes }.prefix(30)))
     }
 
     /// Aufnahmen vom selben Tag in früheren Jahren
@@ -98,7 +112,7 @@ enum Stacks {
             Stack(kind: .random, label: "ZUFALL", name: "Zufällige Auswahl", items: Array(shuffle(items.filter { $0.verdict == .open }).prefix(25))),
             Stack(kind: .screens, label: "SCREENS", name: "Bildschirmfotos", items: items.filter(\.isScreenshot)),
             Stack(kind: .videos, label: "VIDEOS", name: "Videos", items: items.filter(\.isVideo)),
-            Stack(kind: .large, label: "GROSS", name: "Größte Dateien", items: Array(items.sorted { $0.bytes > $1.bytes }.prefix(30))),
+            largest(items),
         ]
         return candidates.filter { !$0.items.isEmpty }
     }

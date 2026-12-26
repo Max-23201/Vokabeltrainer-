@@ -34,7 +34,7 @@ final class PhotoItem: Hashable, @unchecked Sendable {
         self.date = date
         self.width = max(1, width)
         self.height = max(1, height)
-        self.duration = duration
+        self.duration = duration.isFinite ? max(0, duration) : 0
         self.isVideo = isVideo
         self.isScreenshot = isScreenshot
         self.isFavorite = isFavorite
@@ -45,7 +45,7 @@ final class PhotoItem: Hashable, @unchecked Sendable {
     /// Grobe Schätzung, bis die echte Dateigröße gelesen ist
     static func estimate(width: Int, height: Int, duration: Double, isVideo: Bool, isScreenshot: Bool) -> Int64 {
         let pixels = Double(width) * Double(height)
-        if isVideo { return Int64(pixels * 0.42 * max(1, duration)) }
+        if isVideo { return Int64(pixels * 0.42 * (duration.isFinite ? clamp(duration, 1, 86_400) : 1)) }
         return Int64(pixels * (isScreenshot ? 0.30 : 0.17))
     }
 
@@ -53,6 +53,23 @@ final class PhotoItem: Hashable, @unchecked Sendable {
     func hash(into hasher: inout Hasher) { hasher.combine(ObjectIdentifier(self)) }
 }
 
+struct Tally: Equatable {
+    var count = 0
+    var videos = 0
+    var open = 0
+    var bytes: Int64 = 0
+}
+
 extension Collection where Element == PhotoItem {
     var totalBytes: Int64 { reduce(0) { $0 + $1.bytes } }
+
+    /// Alles Zählbare in einem Durchgang
+    var tally: Tally {
+        reduce(into: Tally()) { sum, item in
+            sum.count += 1
+            sum.bytes += item.bytes
+            if item.isVideo { sum.videos += 1 }
+            if item.verdict == .open { sum.open += 1 }
+        }
+    }
 }

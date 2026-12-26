@@ -178,12 +178,14 @@ final class RootViewController: UIViewController {
 
     func becomeActive() {
         stage.setPaused(false)
+        library.setPaused(false)
         wake()
         if screen == .welcome, library.access == .full || library.access == .limited { Task { await load() } }
     }
 
     func resignActive() {
         stage.setPaused(true)
+        library.setPaused(true)
         library.ledger.save()
     }
 
@@ -207,6 +209,7 @@ final class RootViewController: UIViewController {
     private func key(of stack: Stack) -> String {
         switch stack.kind {
         case .month(let index): return "monat-\(index)"
+        case .undated: return "ohne-datum"
         case .today: return "heute"
         case .recent: return "neu"
         case .random: return "zufall"
@@ -217,10 +220,10 @@ final class RootViewController: UIViewController {
     }
 
     private func cell(for stack: Stack, color: UIColor, isInverse: Bool, isWide: Bool) -> StrataView.CellModel {
-        let key = key(of: stack), total = stack.items.count, open = stack.openCount
+        let key = key(of: stack), tally = stack.items.tally, total = tally.count, open = tally.open
         stacks[key] = stack
         let isDone = open == 0
-        let count = Format.count(stack.items), size = Format.size(stack.items.totalBytes)
+        let count = Format.count(total, videos: tally.videos), size = Format.size(tally.bytes)
         let leading = isDone ? "Sortiert" : (open < total ? "\(Format.integer(open)) von \(Format.integer(total)) offen" : count)
         let content = BandContent(label: stack.label, leading: leading, trailing: isWide ? size : "", color: color, isInverse: isInverse,
                                   progress: Double(total - open) / Double(max(1, total)), isDone: isDone)
@@ -231,7 +234,7 @@ final class RootViewController: UIViewController {
     private func makeRows() -> [StrataView.RowModel] {
         let height = Double(view.bounds.height), top = Double(statusTop)
         stacks = [:]
-        let count = Format.count(library.items), size = Format.size(library.items.totalBytes)
+        let tally = library.items.tally, count = Format.count(tally.count, videos: tally.videos), size = Format.size(tally.bytes)
         var rows = [StrataView.RowModel(key: "marke", height: top + clamp(height * 0.135, 96, 124), cells: [
             .init(key: "marke", content: BandContent(label: "LICHTUNG", leading: count, trailing: size, color: Theme.paper, topInset: top),
                   accessibilityLabel: "Lichtung, \(count), \(size)", isSelectable: false),
@@ -248,10 +251,10 @@ final class RootViewController: UIViewController {
             rows.append(.init(key: "paar-\(pair.map { key(of: $0) }.joined())", height: clamp(height * 0.105, 84, 96),
                               cells: pair.map { cell(for: $0, color: Theme.ink, isInverse: true, isWide: pair.count == 1) }))
         }
-        let largest = Double(max(1, library.months.map(\.items.totalBytes).max() ?? 1))
-        for month in library.months {
-            let share = Double(month.items.totalBytes) / largest
-            rows.append(.init(key: key(of: month), height: month.openCount == 0 ? 58 : 72 + 128 * share.squareRoot(),
+        let tallies = library.months.map(\.items.tally), largest = Double(max(1, tallies.map(\.bytes).max() ?? 1))
+        for (month, tally) in zip(library.months, tallies) {
+            let share = Double(tally.bytes) / largest
+            rows.append(.init(key: key(of: month), height: tally.open == 0 ? 58 : 72 + 128 * share.squareRoot(),
                               cells: [cell(for: month, color: (month.color ?? Swatch(l: 0.8, c: 0.02, h: 80)).uiColor, isInverse: false, isWide: true)]))
         }
         let freed = library.ledger.state

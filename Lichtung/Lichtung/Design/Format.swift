@@ -4,13 +4,17 @@ import Foundation
 enum Format {
     private static let locale = Locale(identifier: "de_DE")
 
-    private static func number(_ value: Double, digits: Int) -> String {
+    private static let numbers = [0, 1].map { digits in
         let formatter = NumberFormatter()
         formatter.locale = locale
         formatter.numberStyle = .decimal
         formatter.minimumFractionDigits = 0
         formatter.maximumFractionDigits = digits
-        return formatter.string(from: NSNumber(value: value)) ?? String(Int(value))
+        return formatter
+    }
+
+    private static func number(_ value: Double, digits: Int) -> String {
+        numbers[min(1, digits)].string(from: NSNumber(value: value)) ?? String(value)
     }
 
     /// Speichergröße, getrennt in Zahl und Einheit (dezimal wie in den iOS-Einstellungen)
@@ -65,7 +69,7 @@ enum Format {
     private static let timeFormatter = formatter("Hmm")
     private static let monthFormatter = formatter("MMMMyyyy")
 
-    static func moment(_ date: Date) -> String { "\(dayFormatter.string(from: date)), \(timeFormatter.string(from: date))" }
-    static func day(_ date: Date) -> String { dayFormatter.string(from: date) }
+    static func moment(_ date: Date) -> String { date < Stacks.firstPhoto ? "Ohne Datum" : "\(dayFormatter.string(from: date)), \(timeFormatter.string(from: date))" }
+    static func day(_ date: Date) -> String { date < Stacks.firstPhoto ? "Ohne Datum" : dayFormatter.string(from: date) }
     static func month(_ date: Date) -> String { monthFormatter.string(from: date) }
 }

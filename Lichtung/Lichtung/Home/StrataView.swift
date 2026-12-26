@@ -37,6 +37,8 @@ final class StrataView: UIView {
         var goal: Double
         var press = Spring(0, stiffness: 320, damping: 20)
         var startsAt: Double?
+        /// Liegt beim Auftritt weit unterhalb des Bildschirms und springt gleich auf ihre Höhe
+        var isFar = false
         init(_ model: RowModel) {
             key = model.key
             cells = model.cells.map(Cell.init)
@@ -107,8 +109,14 @@ final class StrataView: UIView {
 
     /// `delay` lässt die Zeilen nacheinander aufgehen.
     func show(_ models: [RowModel], animated: Bool, delay: Double? = nil, now: Double = CACurrentMediaTime()) {
-        let old = Dictionary(uniqueKeysWithValues: rows.map { ($0.key, $0) })
+        let old = Dictionary(rows.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         let known = Set(models.map(\.key))
+        // Nur was gerade zu sehen ist, geht nacheinander auf. Alles andere steht sofort an seinem Platz.
+        var above = 0.0
+        let first = models.firstIndex { model in
+            above += model.height
+            return above > Double(scroll.contentOffset.y)
+        } ?? 0
         for row in rows where !known.contains(row.key) { row.cells.forEach(recycle) }
 
         rows = models.enumerated().map { index, model in
@@ -126,10 +134,11 @@ final class StrataView: UIView {
                 row = Row(model)
                 if animated { row.height.snap(to: 0) }
             }
-            if let delay, animated, !Motion.isReduced {
+            if let delay, animated, !Motion.isReduced, index >= first {
                 row.height.snap(to: 0)
-                row.startsAt = now + 0.08 + Double(min(index, 14)) * delay
-            } else if animated, !Motion.isReduced {
+                row.startsAt = now + 0.08 + Double(min(index - first, 14)) * delay
+                row.isFar = index - first > 16
+            } else if animated, !Motion.isReduced, delay == nil {
                 // Wartet die Zeile noch auf ihren Auftritt, bleibt es bei der Reihenfolge.
                 if row.startsAt == nil { row.height.target = model.height }
             } else {
@@ -171,7 +180,7 @@ final class StrataView: UIView {
                 isActive = true
                 if beat.now >= start {
                     row.startsAt = nil
-                    row.height.target = row.goal
+                    if row.isFar { row.height.snap(to: row.goal) } else { row.height.target = row.goal }
                 }
             }
             if !row.height.isAtRest || !row.press.isAtRest { isActive = true }

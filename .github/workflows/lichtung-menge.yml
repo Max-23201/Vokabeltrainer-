@@ -56,6 +56,7 @@ jobs:
               if not os.path.exists(f + '.log'): continue
               z = [l.strip()[-420:] for l in open(f + '.log', errors='replace') if re.search(r"MESSUNG|Test [Cc]ase .*(passed|failed|skipped)|error:|Fatal|[Cc]rash|Restarting", l)]
               print(f'::notice title={f}::' + '%0A'.join(z)[:3800].replace('\r', ''))
+          print('::notice title=Umgebung::' + ' '.join(sorted(glob.glob('/Applications/Xcode_2*'))))
           text = []
           for p in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/*Lichtung*.ips')))[:3]:
               try:

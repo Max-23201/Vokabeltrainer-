@@ -57,6 +57,85 @@ final class StacksTests: XCTestCase {
         XCTAssertTrue(Stacks.months([], calendar: utc).isEmpty)
         XCTAssertTrue(Stacks.special([], now: Date(), calendar: utc).isEmpty)
     }
+
+    func testAufnahmenOhneBrauchbaresDatumBekommenEinenEigenenStapel() {
+        let items = [photo(date(2026, 12, 24)), photo(date(1904, 1, 1)), photo(Date(timeIntervalSince1970: -62_169_984_000)), photo(.distantPast), photo(.distantPast)]
+        let months = Stacks.months(items, calendar: utc)
+        XCTAssertEqual(months.map(\.label), ["DEZ 26", "JAN 04", "OHNE DATUM"])
+        XCTAssertEqual(months.flatMap(\.items), items)
+        XCTAssertEqual(Format.moment(.distantPast), "Ohne Datum")
+        XCTAssertEqual(Stacks.today(items, now: date(2026, 1, 1), calendar: utc), [items[1]])
+    }
+
+    func testKaputteAngabenZumVideo() {
+        for duration in [Double.nan, .infinity, -5, 1e300] {
+            let item = PhotoItem(id: "x", date: Date(), width: 4000, height: 3000, duration: duration, isVideo: true)
+            XCTAssertGreaterThan(item.bytes, 0)
+            XCTAssertTrue(item.duration.isFinite)
+        }
+    }
+
+    /// Zwanzig Jahre, 23.000 Aufnahmen: Jede landet in genau einem Stapel, und das geht schnell.
+    func testRiesigeMediathek() {
+        let now = date(2026, 12, 26)
+        var items: [PhotoItem] = []
+        for i in 0..<23_000 {
+            let age = Double((i * 7919) % 23_000) * 27_400, isVideo = i % 8 == 0
+            let when = i % 900 == 0 ? Date.distantPast : now.addingTimeInterval(-age)
+            items.append(PhotoItem(id: "\(i)", date: when, width: 4032, height: 3024, duration: isVideo ? 20 : 0, isVideo: isVideo, isScreenshot: i % 9 == 0))
+        }
+        items.sort { $0.date > $1.date }
+        let start = Date()
+        let months = Stacks.months(items, calendar: utc), special = Stacks.special(items, now: now, calendar: utc)
+        let tallies = months.map(\.items.tally)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
+        XCTAssertEqual(months.flatMap(\.items), items)
+        XCTAssertEqual(Set(months.map(\.kind)).count, months.count)
+        XCTAssertGreaterThan(months.count, 200)
+        XCTAssertEqual(tallies.reduce(0) { $0 + $1.count }, items.count)
+        XCTAssertEqual(tallies.reduce(0) { $0 + $1.bytes }, items.totalBytes)
+        XCTAssertEqual(special.map(\.label), ["HEUTE", "NEU", "ZUFALL", "SCREENS", "VIDEOS", "GROSS"])
+    }
+}
+
+final class CrashGuardTests: XCTestCase {
+    private var defaults: UserDefaults!
+    private let suite = "lichtung.tests.crashguard"
+
+    override func setUp() {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() { defaults.removePersistentDomain(forName: suite) }
+
+    /// Jede neue Instanz steht für einen neuen Start der App.
+    private func launch(_ version: String = "2") -> CrashGuard { CrashGuard(defaults: defaults, version: version) }
+
+    func testNachZweiAbstuerzenPausiertDieArbeitEinenTag() {
+        let now = Date()
+        XCTAssertTrue(launch().begin("farben", now: now))
+        XCTAssertTrue(launch().begin("farben", now: now))
+        XCTAssertFalse(launch().begin("farben", now: now))
+        XCTAssertFalse(launch().begin("farben", now: now.addingTimeInterval(3600)))
+        XCTAssertTrue(launch().begin("groessen", now: now), "Andere Arbeiten laufen weiter")
+        XCTAssertTrue(launch("3").begin("farben", now: now), "Eine neue Version versucht es wieder")
+        XCTAssertTrue(launch().begin("farben", now: now.addingTimeInterval(90_000)))
+    }
+
+    func testFertigAbgebrochenOderImHintergrundBeendetIstKeinAbsturz() {
+        for _ in 0..<6 {
+            let done = launch()
+            XCTAssertTrue(done.begin("farben"))
+            done.end("farben")
+            let cancelled = launch()
+            XCTAssertTrue(cancelled.begin("farben"))
+            cancelled.abandon("farben")
+            let paused = launch()
+            XCTAssertTrue(paused.begin("farben"))
+            paused.setPaused(true)
+        }
+    }
 }
 
 final class LedgerTests: XCTestCase {
@@ -254,7 +333,7 @@ final class StretchTypeTests: XCTestCase {
     }
 
     func testAlleBeschriftungenSindVorhanden() {
-        let labels = Stacks.monthLabels + ["HEUTE", "NEU", "ZUFALL", "SCREENS", "VIDEOS", "GROSS", "LICHTUNG", "WEG", "BLEIBT", "LÖSCHEN",
+        let labels = Stacks.monthLabels + ["HEUTE", "NEU", "ZUFALL", "SCREENS", "VIDEOS", "GROSS", "OHNE DATUM", "MEHR FOTOS", "LICHTUNG", "WEG", "BLEIBT", "LÖSCHEN",
                                           "WEITER", "LOS", "EINSTELLUNGEN", "MEHR", "0123456789", "1,2 GB", "318 MB", "1.204"]
         for character in labels.joined() { XCTAssertTrue(type.contains(character), "\(character) fehlt") }
     }

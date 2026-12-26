@@ -3,7 +3,7 @@ import UIKit
 
 /// Zugang zur Mediathek des iPhones: laden, Größen lesen, Farben bestimmen, löschen.
 @MainActor
-final class PhotoLibrary: NSObject {
+final class PhotoLibrary {
     enum Access { case undecided, denied, limited, full }
 
     /// alle Aufnahmen, neueste zuerst
@@ -17,13 +17,21 @@ final class PhotoLibrary: NSObject {
     /// Außerhalb der App wurde etwas an der Mediathek geändert.
     var onExternalChange: (() -> Void)?
 
-    private var fetch: PHFetchResult<PHAsset>?
-    private var positions: [String: Int] = [:]
+    private var index = AssetIndex()
     private let manager = PHCachingImageManager()
     private let facts = PhotoFacts()
+    private let crashGuard = CrashGuard()
+    private var watcher: LibraryWatcher?
+    private var loading: Task<Void, Never>?
     private var analysis: Task<Void, Never>?
-    private var indexing: Task<Void, Never>?
-    private var isObserving = false
+    /// Monate, von denen sich in dieser Sitzung keine Farbe lesen ließ
+    private var colorless = Set<Int>()
+    private var lastLoad = 0.0
+    /// Mindestabstand zwischen zwei Ladevorgängen, die von außen angestoßen werden. Wächst mit der Größe der Mediathek.
+    private var loadPause = 10.0
+    private var lastUpdate = 0.0
+    private var isUpdateScheduled = false
+    private var isReloadScheduled = false
 
     // MARK: Zugriff
 
@@ -44,41 +52,74 @@ final class PhotoLibrary: NSObject {
     // MARK: Laden
 
     private struct Snapshot: @unchecked Sendable {
-        var fetch: PHFetchResult<PHAsset>
+        var index: AssetIndex
         var items: [PhotoItem]
-        var positions: [String: Int]
     }
 
+    /// Lädt die Mediathek neu. Mehrere Anfragen laufen nacheinander, nie gleichzeitig.
     func reload() async {
-        analysis?.cancel()
-        let sizes = facts.sizes
+        let previous = loading
+        let task = Task { [weak self] in
+            await previous?.value
+            await self?.load()
+        }
+        loading = task
+        await task.value
+    }
+
+    private func load() async {
+        let sizes = facts.sizes, start = CACurrentMediaTime()
         let snapshot = await Task.detached(priority: .userInitiated) { Self.load(sizes: sizes) }.value
-        fetch = snapshot.fetch
+        index = snapshot.index
         items = snapshot.items
-        positions = snapshot.positions
+        lastLoad = CACurrentMediaTime()
+        loadPause = max(10, (lastLoad - start) * 12)
         ledger.apply(to: items, prune: access == .full)
         regroup()
-        if !isObserving {
-            isObserving = true
-            PHPhotoLibrary.shared().register(self)
+        if watcher == nil {
+            let watcher = LibraryWatcher { [weak self] removed, hasNew in
+                MainActor.assumeIsolated { self?.libraryChanged(removed: removed, hasNew: hasNew) }
+            }
+            PHPhotoLibrary.shared().register(watcher)
+            self.watcher = watcher
         }
-        analysis = Task { [weak self] in await self?.analyse() }
+        if let fetch = index.fetch { watcher?.watch(fetch) }
+        let previous = analysis
+        previous?.cancel()
+        analysis = Task { [weak self] in
+            await previous?.value
+            await self?.analyse()
+        }
     }
 
-    nonisolated private static func load(sizes: [String: Int64]) -> Snapshot {
+    nonisolated private static func fetchAll() -> PHFetchResult<PHAsset> {
         let options = PHFetchOptions()
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
         options.includeAssetSourceTypes = [.typeUserLibrary]
-        let fetch = PHAsset.fetchAssets(with: options)
+        return PHAsset.fetchAssets(with: options)
+    }
+
+    /// Geht alle Aufnahmen in kleinen Portionen durch, damit der Speicher auch bei Zehntausenden Fotos klein bleibt.
+    nonisolated private static func forEach(in fetch: PHFetchResult<PHAsset>, _ body: (PHAsset, Int) -> Void) {
+        let count = fetch.count
+        for start in stride(from: 0, to: count, by: 500) {
+            autoreleasepool {
+                fetch.enumerateObjects(at: IndexSet(integersIn: start..<min(start + 500, count)), options: []) { asset, position, _ in body(asset, position) }
+            }
+        }
+    }
+
+    nonisolated private static func load(sizes: [String: Int64]) -> Snapshot {
+        let fetch = fetchAll()
         var items: [PhotoItem] = []
         var positions: [String: Int] = [:]
         items.reserveCapacity(fetch.count)
         positions.reserveCapacity(fetch.count)
-        fetch.enumerateObjects { asset, index, _ in
+        forEach(in: fetch) { asset, position in
             guard asset.mediaType == .image || asset.mediaType == .video else { return }
             let item = PhotoItem(
                 id: asset.localIdentifier,
-                date: asset.creationDate ?? asset.modificationDate ?? Date(timeIntervalSince1970: 0),
+                date: asset.creationDate ?? asset.modificationDate ?? .distantPast,
                 width: asset.pixelWidth,
                 height: asset.pixelHeight,
                 duration: asset.duration,
@@ -88,18 +129,19 @@ final class PhotoLibrary: NSObject {
                 bytes: sizes[String(asset.localIdentifier.prefix(36))]
             )
             items.append(item)
-            positions[item.id] = index
+            positions[item.id] = position
         }
         // Aufnahmen ohne Aufnahmedatum können aus der Reihe fallen.
         items.sort { $0.date > $1.date }
-        return Snapshot(fetch: fetch, items: items, positions: positions)
+        return Snapshot(index: AssetIndex(fetch: fetch, positions: positions), items: items)
     }
 
-    nonisolated private static func positions(in snapshot: Snapshot) -> [String: Int] {
+    nonisolated private static func freshIndex() -> AssetIndex {
+        let fetch = fetchAll()
         var positions: [String: Int] = [:]
-        positions.reserveCapacity(snapshot.fetch.count)
-        snapshot.fetch.enumerateObjects { asset, index, _ in positions[asset.localIdentifier] = index }
-        return positions
+        positions.reserveCapacity(fetch.count)
+        forEach(in: fetch) { asset, position in positions[asset.localIdentifier] = position }
+        return AssetIndex(fetch: fetch, positions: positions)
     }
 
     /// Bildet die Stapel neu. Bereits gewählte Farben bleiben.
@@ -107,86 +149,135 @@ final class PhotoLibrary: NSObject {
         months = Stacks.months(items)
         for stack in months { if case .month(let key) = stack.kind, let known = facts.colors[key] { stack.color = known } }
         specials = Stacks.special(items, now: Date())
+        lastUpdate = CACurrentMediaTime()
         onUpdate?()
     }
 
-    func asset(for item: PhotoItem) -> PHAsset? {
-        if let fetch, let position = positions[item.id], position < fetch.count {
-            let asset = fetch.object(at: position)
-            if asset.localIdentifier == item.id { return asset }
+    /// Meldet Fortschritte gebündelt, höchstens etwa einmal pro Sekunde.
+    private func announce() {
+        guard !isUpdateScheduled else { return }
+        isUpdateScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0.05, lastUpdate + 1.2 - CACurrentMediaTime())) { [weak self] in
+            guard let self else { return }
+            self.isUpdateScheduled = false
+            self.lastUpdate = CACurrentMediaTime()
+            self.onUpdate?()
         }
-        return PHAsset.fetchAssets(withLocalIdentifiers: [item.id], options: nil).firstObject
+    }
+
+    func asset(for item: PhotoItem) -> PHAsset? {
+        index.asset(item.id) ?? PHAsset.fetchAssets(withLocalIdentifiers: [item.id], options: nil).firstObject
+    }
+
+    /// Außerhalb der App kamen Aufnahmen dazu oder verschwanden. Beim Abgleich mit iCloud geschieht das oft hintereinander.
+    private func libraryChanged(removed: Set<String>, hasNew: Bool) {
+        let isRelevant = hasNew || items.contains { removed.contains($0.id) }
+        if isRelevant {
+            let wait = lastLoad + loadPause - CACurrentMediaTime()
+            guard wait > 0 else {
+                onExternalChange?()
+                return
+            }
+            guard !isReloadScheduled else { return }
+            isReloadScheduled = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                self?.isReloadScheduled = false
+                self?.onExternalChange?()
+            }
+        } else {
+            // Nur die eigenen Löschungen: Die Liste stimmt schon, es fehlen die neuen Positionen.
+            let known = lastLoad
+            Task { [weak self] in
+                let fresh = await Task.detached(priority: .utility) { Self.freshIndex() }.value
+                guard let self, self.lastLoad == known else { return }
+                self.index = fresh
+            }
+        }
+    }
+
+    /// Die App geht in den Hintergrund oder kommt zurück.
+    func setPaused(_ paused: Bool) {
+        crashGuard.setPaused(paused)
+        if paused { facts.save(after: 0) }
     }
 
     // MARK: Farben und Größen im Hintergrund
 
     private func analyse() async {
-        await findColors()
-        await measureSizes()
+        if crashGuard.begin("farben") {
+            await findColors()
+            guard !Task.isCancelled else { return crashGuard.abandon("farben") }
+            crashGuard.end("farben")
+        }
+        if crashGuard.begin("groessen") {
+            await measureSizes()
+            guard !Task.isCancelled else { return crashGuard.abandon("groessen") }
+            crashGuard.end("groessen")
+        }
     }
 
-    private struct ColorJob: @unchecked Sendable {
+    private struct ColorJob: Sendable {
         var key: Int
-        var assets: [PHAsset]
+        var ids: [String]
     }
 
     private func findColors() async {
         let batch = 8
-        var index = 0
-        while index < months.count {
-            let missing = months[index...].prefix(batch).filter { stack in
-                guard case .month(let key) = stack.kind else { return false }
-                return facts.colors[key] == nil
-            }
-            let above = months[..<index].suffix(2).compactMap(\.color)
-            let start = index
-            index += batch
-            guard !missing.isEmpty else { continue }
-
-            let jobs = months[start...].prefix(batch).map { stack -> ColorJob in
+        var position = 0
+        while position < months.count {
+            let part = months[position...].prefix(batch), above = months[..<position].suffix(2).compactMap(\.color)
+            position += batch
+            let jobs = part.map { stack -> ColorJob in
+                guard case .month(let key) = stack.kind else { return ColorJob(key: 0, ids: []) }
                 let step = max(1, stack.items.count / 14)
-                let sample = stride(from: 0, to: stack.items.count, by: step).prefix(14).compactMap { asset(for: stack.items[$0]) }
-                guard case .month(let key) = stack.kind else { return ColorJob(key: 0, assets: []) }
-                return ColorJob(key: key, assets: sample)
+                return ColorJob(key: key, ids: stride(from: 0, to: stack.items.count, by: step).prefix(14).map { stack.items[$0].id })
             }
+            guard jobs.contains(where: { !$0.ids.isEmpty && facts.colors[$0.key] == nil && !colorless.contains($0.key) }) else { continue }
+
+            let index = self.index
             let readings = await Task.detached(priority: .utility) {
                 jobs.map { job -> Palette.Reading? in
-                    let grids = job.assets.compactMap { PixelGrid.load($0, columns: 16, rows: 20) }
-                    return grids.isEmpty ? nil : Palette.read(rgba: grids.flatMap(\.rgba))
+                    autoreleasepool {
+                        let grids = index.assets(job.ids).values.compactMap { PixelGrid.load($0, columns: 16, rows: 20) }
+                        return grids.isEmpty ? nil : Palette.read(rgba: grids.flatMap(\.rgba))
+                    }
                 }
             }.value
             guard !Task.isCancelled else { return }
             let colors = Palette.strata(readings.map { $0 ?? Palette.Reading(peaks: [], colorfulness: 0) }, above: above)
-            // Liegen von einem Monat noch keine Bilder auf dem iPhone, behält er vorerst die Farbe seiner Jahreszeit.
-            for (index, job) in jobs.enumerated() where readings[index] != nil && facts.colors[job.key] == nil { facts.colors[job.key] = colors[index] }
+            for (number, job) in jobs.enumerated() where !job.ids.isEmpty && facts.colors[job.key] == nil {
+                // Liegen von einem Monat noch keine Bilder auf dem iPhone, behält er vorerst die Farbe seiner Jahreszeit.
+                if readings[number] == nil { colorless.insert(job.key) } else { facts.colors[job.key] = colors[number] }
+            }
             for stack in months { if case .month(let key) = stack.kind, let known = facts.colors[key] { stack.color = known } }
             facts.save()
-            onUpdate?()
+            announce()
         }
     }
 
-    private struct SizeJob: @unchecked Sendable {
-        var item: PhotoItem
-        var asset: PHAsset
-    }
-
+    /// Liest die echten Dateigrößen, Videos zuerst. Das läuft bewusst gemächlich, damit das iPhone nicht ins Schwitzen kommt.
     private func measureSizes() async {
-        var pending = items.filter { !$0.isMeasured }[...]
-        while !pending.isEmpty {
-            let chunk = pending.prefix(80).compactMap { item in asset(for: item).map { SizeJob(item: item, asset: $0) } }
-            pending = pending.dropFirst(80)
-            let sizes = await Task.detached(priority: .utility) { chunk.map { Self.fileSize(of: $0.asset) } }.value
+        let open = items.filter { !$0.isMeasured }
+        guard !open.isEmpty else { return }
+        let pending = open.filter(\.isVideo) + open.filter { !$0.isVideo }
+        for start in stride(from: 0, to: pending.count, by: 60) {
+            let chunk = Array(pending[start..<min(start + 60, pending.count)]), ids = chunk.map(\.id), index = self.index
+            let sizes = await Task.detached(priority: .utility) {
+                autoreleasepool { index.assets(ids).mapValues { asset in autoreleasepool { Self.fileSize(of: asset) ?? 0 } } }
+            }.value
             guard !Task.isCancelled else { return }
-            for (job, size) in zip(chunk, sizes) {
-                job.item.isMeasured = true
-                guard let size, size > 0 else { continue }
-                job.item.bytes = size
-                facts.sizes[job.item.key] = size
+            for item in chunk {
+                item.isMeasured = true
+                guard let size = sizes[item.id], size > 0 else { continue }
+                item.bytes = size
+                facts.sizes[item.key] = size
             }
             facts.save()
-            onUpdate?()
-            try? await Task.sleep(nanoseconds: 60_000_000)
+            announce()
+            try? await Task.sleep(nanoseconds: 25_000_000)
         }
+        specials = specials.map { $0.kind == .large ? Stacks.largest(items) : $0 }
+        announce()
     }
 
     /// Tatsächlicher Speicherbedarf einer Aufnahme samt Live-Video und Bearbeitungen.
@@ -230,9 +321,14 @@ final class PhotoLibrary: NSObject {
         }
     }
 
+    private struct GridJob: @unchecked Sendable {
+        var item: PhotoItem
+        var asset: PHAsset
+    }
+
     /// Winzige Fassungen der Fotos für Umgebungslicht, Schwebeteilchen und Finale
     func pixelGrids(for items: [PhotoItem], columns: Int, rows: Int) async -> [PhotoItem: PixelGrid] {
-        let jobs = items.compactMap { item in asset(for: item).map { SizeJob(item: item, asset: $0) } }
+        let jobs = items.compactMap { item in asset(for: item).map { GridJob(item: item, asset: $0) } }
         return await Task.detached(priority: .userInitiated) {
             var result: [PhotoItem: PixelGrid] = [:]
             for job in jobs { result[job.item] = PixelGrid.load(job.asset, columns: columns, rows: rows) }
@@ -275,22 +371,68 @@ final class PhotoLibrary: NSObject {
     var marked: [PhotoItem] { items.filter { $0.verdict == .drop } }
 }
 
-extension PhotoLibrary: PHPhotoLibraryChangeObserver {
-    nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
-        Task { @MainActor [weak self] in
-            guard let self, let fetch = self.fetch, let details = changeInstance.changeDetails(for: fetch) else { return }
-            let fresh = Snapshot(fetch: details.fetchResultAfterChanges, items: [], positions: [:])
-            self.fetch = fresh.fetch
-            self.positions = [:]
-            self.indexing?.cancel()
-            self.indexing = Task { [weak self] in
-                let positions = await Task.detached(priority: .utility) { Self.positions(in: fresh) }.value
-                if !Task.isCancelled, self?.fetch === fresh.fetch { self?.positions = positions }
-            }
-            // Nur Zu- und Abgänge zählen. Dass iOS Vorschaubilder nachlädt, ist unwichtig.
-            let known = Set(self.items.map(\.id))
-            let removed = details.removedObjects.contains { known.contains($0.localIdentifier) }
-            if removed || !details.insertedObjects.isEmpty || !details.hasIncrementalChanges { self.onExternalChange?() }
+/// Alle Aufnahmen der Mediathek mit ihrer Position. Unveränderlich und darum auf jedem Thread benutzbar.
+struct AssetIndex: @unchecked Sendable {
+    var fetch: PHFetchResult<PHAsset>?
+    var positions: [String: Int] = [:]
+
+    func asset(_ id: String) -> PHAsset? {
+        guard let fetch, let position = positions[id], position < fetch.count else { return nil }
+        let asset = fetch.object(at: position)
+        return asset.localIdentifier == id ? asset : nil
+    }
+
+    /// Mehrere Aufnahmen auf einmal. Was nicht an seinem Platz liegt, wird mit einer einzigen Anfrage nachgeholt.
+    func assets(_ ids: [String]) -> [String: PHAsset] {
+        var result: [String: PHAsset] = [:]
+        for id in ids { result[id] = asset(id) }
+        let missing = ids.filter { result[$0] == nil }
+        if !missing.isEmpty {
+            PHAsset.fetchAssets(withLocalIdentifiers: missing, options: nil).enumerateObjects { asset, _, _ in result[asset.localIdentifier] = asset }
+        }
+        return result
+    }
+}
+
+/// Beobachtet die Mediathek abseits der Oberfläche. Dass iOS Vorschaubilder nachlädt oder Bilder untersucht, ist unwichtig:
+/// Gemeldet werden nur Zu- und Abgänge, gesammelt über anderthalb Sekunden.
+private final class LibraryWatcher: NSObject, PHPhotoLibraryChangeObserver, @unchecked Sendable {
+    private let queue = DispatchQueue(label: "lichtung.watcher", qos: .utility)
+    private let report: @Sendable (_ removed: Set<String>, _ hasNew: Bool) -> Void
+    private var fetch: PHFetchResult<PHAsset>?
+    private var removed = Set<String>()
+    private var hasNew = false
+    private var isScheduled = false
+
+    init(report: @escaping @Sendable (_ removed: Set<String>, _ hasNew: Bool) -> Void) { self.report = report }
+
+    private struct Box<Value>: @unchecked Sendable { var value: Value }
+
+    func watch(_ fetch: PHFetchResult<PHAsset>) {
+        let box = Box(value: fetch)
+        queue.async { self.fetch = box.value }
+    }
+
+    func photoLibraryDidChange(_ changeInstance: PHChange) {
+        let box = Box(value: changeInstance)
+        queue.async { autoreleasepool { self.compare(box.value) } }
+    }
+
+    private func compare(_ change: PHChange) {
+        guard let fetch, let details = change.changeDetails(for: fetch) else { return }
+        self.fetch = details.fetchResultAfterChanges
+        let isNew = !details.hasIncrementalChanges || !details.insertedObjects.isEmpty
+        guard isNew || !details.removedObjects.isEmpty else { return }
+        hasNew = hasNew || isNew
+        for asset in details.removedObjects { removed.insert(asset.localIdentifier) }
+        guard !isScheduled else { return }
+        isScheduled = true
+        queue.asyncAfter(deadline: .now() + 1.5) {
+            let removed = self.removed, hasNew = self.hasNew
+            self.removed = []
+            self.hasNew = false
+            self.isScheduled = false
+            DispatchQueue.main.async { self.report(removed, hasNew) }
         }
     }
 }
@@ -308,6 +450,7 @@ final class PhotoFacts {
     private let url: URL
     private let queue = DispatchQueue(label: "lichtung.facts", qos: .utility)
     private var isScheduled = false
+    private var isDirty = false
 
     init() {
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
@@ -318,18 +461,25 @@ final class PhotoFacts {
         }
     }
 
-    func save() {
+    func save(after delay: Double = 6) {
+        isDirty = isDirty || delay > 0
+        guard delay > 0 else { return write() }
         guard !isScheduled else { return }
         isScheduled = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
-            guard let self else { return }
-            self.isScheduled = false
-            let file = File(sizes: self.sizes, colors: self.colors), url = self.url
-            self.queue.async {
-                let encoder = PropertyListEncoder()
-                encoder.outputFormat = .binary
-                if let data = try? encoder.encode(file) { try? data.write(to: url, options: .atomic) }
-            }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            self?.isScheduled = false
+            self?.write()
+        }
+    }
+
+    private func write() {
+        guard isDirty else { return }
+        isDirty = false
+        let file = File(sizes: sizes, colors: colors), url = url
+        queue.async {
+            let encoder = PropertyListEncoder()
+            encoder.outputFormat = .binary
+            if let data = try? encoder.encode(file) { try? data.write(to: url, options: .atomic) }
         }
     }
 }
