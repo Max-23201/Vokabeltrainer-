@@ -69,7 +69,8 @@ final class MengenTests: XCTestCase {
         let special = amount > 1000 ? [] : [(8064, 6048), (16_000, 3800), (1000, 16_000), (1, 1), (3, 4000)].map { Self.picture(width: $0, height: $1) }
         // Jahr 0 und Jahr 1: Mit dem Tag null füllen manche Programme eine fehlende Angabe.
         let odd = [-62_167_219_200.0, -62_135_596_800, -62_169_984_000, -62_135_769_600, -62_170_000_000, -90_000_000_000, -2_208_988_800, 0, 7_258_118_400]
-        var done = PHAsset.fetchAssets(with: nil).count
+        // Bei der kleinen Menge kommen alle Sonderfälle zu den vorhandenen Testfotos hinzu.
+        var done = special.isEmpty ? PHAsset.fetchAssets(with: nil).count : 0
         while done < amount, Date().timeIntervalSince(begin) < 1080 {
             let start = done, end = min(done + 400, amount)
             try await PHPhotoLibrary.shared().performChanges {

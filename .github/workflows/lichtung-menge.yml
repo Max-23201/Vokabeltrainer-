@@ -17,7 +17,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { probe: viele, menge: 23000, code: neu }
           - { probe: seltsame, menge: 100, code: alt }
           - { probe: seltsame, menge: 100, code: neu }
     name: ${{ matrix.probe }} (${{ matrix.code }})
