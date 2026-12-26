@@ -16,14 +16,27 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
+        include:
+          - { probe: viele, menge: 23000, code: neu }
+          - { probe: seltsame, menge: 100, code: alt }
+          - { probe: seltsame, menge: 100, code: neu }
+    name: ${{ matrix.probe }} (${{ matrix.code }})
+    runs-on: macos-26
     timeout-minutes: 70
     env:
       GH_TOKEN: ${{ github.token }}
       LAUF: xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 1500
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Version 1.0 zum Vergleich
+        if: matrix.code == 'alt'
+        run: |
+          cp Lichtung/LichtungTests/MengenTests.swift .
+          rm -rf Lichtung/Lichtung Lichtung/LichtungTests
+          git checkout ed862a1 -- Lichtung/Lichtung Lichtung/LichtungTests
+          mv MengenTests.swift Lichtung/LichtungTests/
       - name: Xcode wählen
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - name: Kompilieren
@@ -40,9 +53,9 @@ jobs:
       - name: Zugriff erlauben
         run: $LAUF -destination "id=$UDID" -only-testing:LichtungUITests/AblaufTests/testVideoImStapel -resultBundlePath eins.xcresult > eins.log 2>&1 || true
       - name: Füllen
-        run: TEST_RUNNER_MENGE=23000 $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test1Fuellen -resultBundlePath zwei.xcresult > zwei.log 2>&1 || true
+        run: TEST_RUNNER_MENGE=${{ matrix.menge }} $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test1Fuellen -resultBundlePath zwei.xcresult > zwei.log 2>&1 || true
       - name: Messen
-        run: TEST_RUNNER_MENGE=23000 $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test2Laden -resultBundlePath drei.xcresult > drei.log 2>&1 || FEHLER=1; exit ${FEHLER:-0}
+        run: TEST_RUNNER_MENGE=${{ matrix.menge }} $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test2Laden -resultBundlePath drei.xcresult > drei.log 2>&1 || FEHLER=1; exit ${FEHLER:-0}
       - name: Bedienen
         if: always() && env.UDID != ''
         run: $LAUF -destination "id=$UDID" -only-testing:LichtungUITests/AblaufTests/testAusdauer -resultBundlePath vier.xcresult > vier.log 2>&1 || FEHLER=1; exit ${FEHLER:-0}
@@ -54,7 +67,7 @@ jobs:
           repo = os.environ['GITHUB_REPOSITORY']
           for f in ('eins', 'zwei', 'drei', 'vier'):
               if not os.path.exists(f + '.log'): continue
-              z = [l.strip()[-420:] for l in open(f + '.log', errors='replace') if re.search(r"MESSUNG|Test [Cc]ase .*(passed|failed|skipped)|error:|Fatal|[Cc]rash|Restarting", l)]
+              z = [l.strip()[-420:] for l in open(f + '.log', errors='replace') if re.search(r"MESSUNG|Test [Cc]ase .*(passed|failed|skipped)|error:|Fatal error|crashed|Restarting", l) and 'ImageManager' not in l]
               print(f'::notice title={f}::' + '%0A'.join(z)[:3800].replace('\r', ''))
           print('::notice title=Umgebung::' + ' '.join(sorted(glob.glob('/Applications/Xcode_2*'))))
           text = []

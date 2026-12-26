@@ -5,6 +5,7 @@ import XCTest
 @testable import Lichtung
 
 /// Belastungsprobe mit einer riesigen Mediathek. Läuft nur, wenn `MENGE` gesetzt ist, denn das Füllen dauert Minuten.
+/// Eine kleine Menge legt stattdessen vor allem Sonderfälle an: Panoramen, winzige Bilder, 48 Megapixel, kaputte Datumsangaben.
 final class MengenTests: XCTestCase {
     private var amount = 0
 
@@ -26,6 +27,18 @@ final class MengenTests: XCTestCase {
             context.fill(CGRect(origin: .zero, size: size))
             UIColor(hue: CGFloat(index % 7) / 7, saturation: 0.6, brightness: 0.5, alpha: 1).setFill()
             context.fill(CGRect(x: index % 60, y: index % 90, width: 60, height: 70))
+        }
+    }
+
+    private static func picture(width: Int, height: Int) -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let size = CGSize(width: width, height: height)
+        return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.6) { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor.systemOrange.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: size.width / 2, height: size.height / 3))
         }
     }
 
@@ -53,14 +66,18 @@ final class MengenTests: XCTestCase {
     func test1Fuellen() async throws {
         let pictures = (0..<120).map(Self.picture), clip = try await Self.video()
         let begin = Date(), newest = Date()
-        let odd = [-62_169_984_000.0, -62_135_769_600, -62_170_000_000, -90_000_000_000, -2_208_988_800, 0, 7_258_118_400]
+        let special = amount > 1000 ? [] : [(8064, 6048), (16_000, 3800), (1000, 16_000), (1, 1), (3, 4000)].map { Self.picture(width: $0, height: $1) }
+        // Jahr 0 und Jahr 1: Mit dem Tag null füllen manche Programme eine fehlende Angabe.
+        let odd = [-62_167_219_200.0, -62_135_596_800, -62_169_984_000, -62_135_769_600, -62_170_000_000, -90_000_000_000, -2_208_988_800, 0, 7_258_118_400]
         var done = PHAsset.fetchAssets(with: nil).count
         while done < amount, Date().timeIntervalSince(begin) < 1080 {
             let start = done, end = min(done + 400, amount)
             try await PHPhotoLibrary.shared().performChanges {
                 for index in start..<end {
                     let request = PHAssetCreationRequest.forAsset()
-                    if index % 8 == 3 {
+                    if index >= 20, index - 20 < special.count {
+                        request.addResource(with: .photo, data: special[index - 20], options: nil)
+                    } else if index % 8 == 3 {
                         request.addResource(with: .video, fileURL: clip, options: nil)
                     } else {
                         request.addResource(with: .photo, data: pictures[index % pictures.count], options: nil)

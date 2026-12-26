@@ -33,11 +33,18 @@ final class Stack {
 enum Stacks {
     static let monthLabels = ["JAN", "FEB", "MÄR", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"]
 
+    /// Die App zählt immer zwölf Monate, auch wenn auf dem iPhone ein anderer Kalender eingestellt ist.
+    static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
     /// Älter ist kein Foto. Frühere Angaben stammen aus beschädigten Dateien.
     static let firstPhoto = Date(timeIntervalSince1970: -4_544_000_000)
 
     /// `items` muss absteigend nach Datum sortiert sein.
-    static func months(_ items: [PhotoItem], calendar: Calendar = .current) -> [Stack] {
+    static func months(_ items: [PhotoItem], calendar: Calendar = gregorian) -> [Stack] {
         var result: [Stack] = []
         var start = 0
         // Aufnahmen ohne brauchbares Datum stehen am Ende der Liste und bekommen einen eigenen Stapel.
@@ -70,7 +77,7 @@ enum Stacks {
     }
 
     /// Aufnahmen vom selben Tag in früheren Jahren
-    static func today(_ items: [PhotoItem], now: Date, calendar: Calendar = .current) -> [PhotoItem] {
+    static func today(_ items: [PhotoItem], now: Date, calendar: Calendar = gregorian) -> [PhotoItem] {
         let today = calendar.dateComponents([.year, .month, .day], from: now)
         guard let year = today.year, let oldest = items.last?.date else { return [] }
         var result: [PhotoItem] = []
@@ -104,7 +111,7 @@ enum Stacks {
         return items[from..<max(from, to)]
     }
 
-    static func special(_ items: [PhotoItem], now: Date, calendar: Calendar = .current,
+    static func special(_ items: [PhotoItem], now: Date, calendar: Calendar = gregorian,
                         shuffle: ([PhotoItem]) -> [PhotoItem] = { $0.shuffled() }) -> [Stack] {
         let candidates: [Stack] = [
             Stack(kind: .today, label: "HEUTE", name: "An diesem Tag", items: today(items, now: now, calendar: calendar)),

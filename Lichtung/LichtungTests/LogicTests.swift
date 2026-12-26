@@ -59,7 +59,7 @@ final class StacksTests: XCTestCase {
     }
 
     func testAufnahmenOhneBrauchbaresDatumBekommenEinenEigenenStapel() {
-        let items = [photo(date(2026, 12, 24)), photo(date(1904, 1, 1)), photo(Date(timeIntervalSince1970: -62_169_984_000)), photo(.distantPast), photo(.distantPast)]
+        let items = [photo(date(2026, 12, 24)), photo(date(1904, 1, 1)), photo(.distantPast), photo(Date(timeIntervalSince1970: -62_167_219_200)), photo(Date(timeIntervalSince1970: -62_169_984_000))]
         let months = Stacks.months(items, calendar: utc)
         XCTAssertEqual(months.map(\.label), ["DEZ 26", "JAN 04", "OHNE DATUM"])
         XCTAssertEqual(months.flatMap(\.items), items)
