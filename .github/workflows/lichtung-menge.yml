@@ -44,7 +44,7 @@ jobs:
       - name: Messen
         run: TEST_RUNNER_MENGE=23000 $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test2Laden -resultBundlePath drei.xcresult > drei.log 2>&1 || FEHLER=1; exit ${FEHLER:-0}
       - name: Bedienen
-        if: always()
+        if: always() && env.UDID != ''
         run: $LAUF -destination "id=$UDID" -only-testing:LichtungUITests/AblaufTests/testAusdauer -resultBundlePath vier.xcresult > vier.log 2>&1 || FEHLER=1; exit ${FEHLER:-0}
       - name: Ergebnis
         if: always()

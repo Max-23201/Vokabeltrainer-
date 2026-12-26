@@ -100,7 +100,7 @@ final class PhotoLibrary {
     }
 
     /// Geht alle Aufnahmen in kleinen Portionen durch, damit der Speicher auch bei Zehntausenden Fotos klein bleibt.
-    nonisolated private static func forEach(in fetch: PHFetchResult<PHAsset>, _ body: (PHAsset, Int) -> Void) {
+    nonisolated private static func forEach(in fetch: PHFetchResult<PHAsset>, _ body: @escaping (PHAsset, Int) -> Void) {
         let count = fetch.count
         for start in stride(from: 0, to: count, by: 500) {
             autoreleasepool {
