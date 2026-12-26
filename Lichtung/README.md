@@ -22,6 +22,10 @@ Die App läuft ab iOS 17. iOS verlangt, dass jede App mit einer Apple-ID signier
 
 Zum Erneuern drückst du in Xcode noch einmal auf ▶.
 
+**Neue Version einspielen:** Das alte Projekt in Xcode schließen, den Code neu herunterladen und `Lichtung.xcodeproj` aus dem neuen Ordner öffnen. Danach Team und iPhone auswählen und auf ▶ drücken. Die App wird überschrieben, deine Entscheidungen bleiben erhalten.
+
+**Bricht die App ab?** iPhone anschließen und die App mit ▶ aus Xcode starten. Xcode hält dann an der Stelle an, an der es hakt.
+
 ### Mit einem Windows-PC
 
 Du brauchst die Datei `Lichtung.ipa`. GitHub baut sie bei jeder Änderung: *Actions › Lichtung › neuester Lauf › Artifacts › Lichtung-IPA*.
