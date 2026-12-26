@@ -51,7 +51,11 @@ jobs:
           xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl addmedia "$ID" Lichtung/Testmedien/fotos/*.jpg Lichtung/Testmedien/*.mp4
       - name: Zugriff erlauben
-        run: $LAUF -destination "id=$UDID" -only-testing:LichtungUITests/AblaufTests/testVideoImStapel -resultBundlePath eins.xcresult > eins.log 2>&1 || true
+        run: |
+          for n in 1 2 3; do
+            $LAUF -destination "id=$UDID" -only-testing:LichtungUITests/AblaufTests/testVideoImStapel -resultBundlePath "eins$n.xcresult" > eins.log 2>&1 && exit 0
+          done
+          exit 1
       - name: Füllen
         run: |
           (for n in 1 2 3; do sleep 75; P=$(pgrep -x Lichtung | tail -1); [ -n "$P" ] && sample "$P" 3 -file "stapel$n.txt" > /dev/null 2>&1; done) &
@@ -59,7 +63,7 @@ jobs:
       - name: Messen
         run: TEST_RUNNER_MENGE=${{ matrix.menge }} $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test2Laden -resultBundlePath drei.xcresult > drei.log 2>&1 || FEHLER=1; exit ${FEHLER:-0}
       - name: Bedienen
-        if: always() && env.UDID != ''
+        if: success() || failure()
         run: $LAUF -destination "id=$UDID" -only-testing:LichtungUITests/AblaufTests/testAusdauer -resultBundlePath vier.xcresult > vier.log 2>&1 || FEHLER=1; exit ${FEHLER:-0}
       - name: Ergebnis
         if: always()
@@ -82,8 +86,9 @@ jobs:
               except Exception as e: text.append(repr(e))
           print('::notice title=Absturz::' + ('%0A'.join(text)[:3800] or 'keine Absturzberichte'))
           bilder = []
-          if os.path.exists('vier.xcresult'):
-              subprocess.run('xcrun xcresulttool export attachments --path vier.xcresult --output-path anhaenge', shell=True)
+          ergebnis = 'vier.xcresult' if os.path.exists('vier.xcresult') else 'eins3.xcresult'
+          if os.path.exists(ergebnis):
+              subprocess.run(f'xcrun xcresulttool export attachments --path {ergebnis} --output-path anhaenge', shell=True)
               for t in json.load(open('anhaenge/manifest.json')):
                   for a in t['attachments']:
                       if not a['exportedFileName'].endswith('.png'): continue

@@ -20,11 +20,16 @@ final class AblaufTests: XCTestCase {
     private func pause(_ seconds: Double) { _ = XCTWaiter.wait(for: [expectation(description: "Pause")], timeout: seconds) }
 
     /// Tippt in der Zugriffsfrage von iOS auf den Knopf, dessen Beschriftung eines der Wörter enthält.
-    private func answerPrompt(_ words: [String], snapshot: String? = nil) {
+    private func answerPrompt(_ words: [String], snapshot: String? = nil, retry: XCUIElement? = nil) {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let match = NSCompoundPredicate(orPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })
         let button = springboard.alerts.buttons.matching(match).firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 60), "iOS fragt nicht nach dem Zugriff")
+        // Auf langsamen Rechnern geht der erste Tipp manchmal verloren.
+        for _ in 0..<3 where !button.waitForExistence(timeout: 20) {
+            if let retry, retry.exists, retry.isHittable { retry.tap() }
+        }
+        if !button.waitForExistence(timeout: 20) { snap("fehler-keine-zugriffsfrage") }
+        XCTAssertTrue(button.exists, "iOS fragt nicht nach dem Zugriff")
         if let snapshot { snap(snapshot) }
         button.tap()
     }
@@ -41,7 +46,7 @@ final class AblaufTests: XCTestCase {
             if start.exists {
                 pause(3)
                 start.tap()
-                answerPrompt(allow)
+                answerPrompt(allow, retry: start)
                 XCTAssertTrue(mark.waitForExistence(timeout: 60), "Nach der Erlaubnis erscheint die Übersicht nicht")
                 return
             }

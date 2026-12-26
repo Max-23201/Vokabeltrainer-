@@ -12,7 +12,7 @@ final class MengenTests: XCTestCase {
     override func setUpWithError() throws {
         amount = Int(ProcessInfo.processInfo.environment["MENGE"] ?? "") ?? 0
         try XCTSkipIf(amount == 0, "Nur mit MENGE=…")
-        XCTAssertEqual(PHPhotoLibrary.authorizationStatus(for: .readWrite), .authorized, "Kein Zugriff auf die Fotos")
+        guard PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized else { throw CocoaError(.fileReadNoPermission) }
         executionTimeAllowance = amount > 1000 ? 1500 : 300
     }
 
@@ -154,7 +154,7 @@ final class MengenTests: XCTestCase {
         // Ein Abgleich mit iCloud meldet laufend Änderungen.
         let some = PHAsset.fetchAssets(with: nil)
         for index in 0..<120 {
-            let asset = some.object(at: index * 7 % some.count)
+            let asset = some.object(at: index * 7 % max(1, some.count))
             try? await PHPhotoLibrary.shared().performChanges {
                 PHAssetChangeRequest(for: asset).isFavorite.toggle()
                 if index % 10 == 0 { PHAssetCreationRequest.forAsset().addResource(with: .photo, data: Self.picture(index), options: nil) }
