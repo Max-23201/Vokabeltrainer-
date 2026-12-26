@@ -1,0 +1,149 @@
+import AVFoundation
+import Photos
+import UIKit
+import XCTest
+@testable import Lichtung
+
+/// Belastungsprobe mit einer riesigen Mediathek. Läuft nur, wenn `MENGE` gesetzt ist, denn das Füllen dauert Minuten.
+final class MengenTests: XCTestCase {
+    private var amount = 0
+
+    override func setUpWithError() throws {
+        amount = Int(ProcessInfo.processInfo.environment["MENGE"] ?? "") ?? 0
+        try XCTSkipIf(amount == 0, "Nur mit MENGE=…")
+        XCTAssertEqual(PHPhotoLibrary.authorizationStatus(for: .readWrite), .authorized, "Kein Zugriff auf die Fotos")
+        executionTimeAllowance = 1500
+    }
+
+    private func report(_ text: String) { print("MESSUNG \(text)") }
+
+    private static func picture(_ index: Int) -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let size = CGSize(width: 120, height: 160)
+        return UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.5) { context in
+            UIColor(hue: CGFloat(index % 24) / 24, saturation: 0.8, brightness: 0.9, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor(hue: CGFloat(index % 7) / 7, saturation: 0.6, brightness: 0.5, alpha: 1).setFill()
+            context.fill(CGRect(x: index % 60, y: index % 90, width: 60, height: 70))
+        }
+    }
+
+    private static func video() async throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("klein.mp4")
+        try? FileManager.default.removeItem(at: url)
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: 160, AVVideoHeightKey: 120])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: nil)
+        writer.add(input)
+        writer.startWriting()
+        writer.startSession(atSourceTime: .zero)
+        for frame in 0..<10 {
+            var buffer: CVPixelBuffer?
+            CVPixelBufferCreate(nil, 160, 120, kCVPixelFormatType_32BGRA, nil, &buffer)
+            while !input.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 5_000_000) }
+            if let buffer { adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10)) }
+        }
+        input.markAsFinished()
+        await writer.finishWriting()
+        return url
+    }
+
+    /// Legt Fotos und Videos aus 17 Jahren an, dazu einige mit kaputten Datumsangaben.
+    func test1Fuellen() async throws {
+        let pictures = (0..<120).map(Self.picture), clip = try await Self.video()
+        let begin = Date(), newest = Date()
+        let odd = [-62_169_984_000.0, -62_135_769_600, -62_170_000_000, -90_000_000_000, -2_208_988_800, 0, 7_258_118_400]
+        var done = PHAsset.fetchAssets(with: nil).count
+        while done < amount, Date().timeIntervalSince(begin) < 1080 {
+            let start = done, end = min(done + 400, amount)
+            try await PHPhotoLibrary.shared().performChanges {
+                for index in start..<end {
+                    let request = PHAssetCreationRequest.forAsset()
+                    if index % 8 == 3 {
+                        request.addResource(with: .video, fileURL: clip, options: nil)
+                    } else {
+                        request.addResource(with: .photo, data: pictures[index % pictures.count], options: nil)
+                    }
+                    let age = pow(Double(index) / Double(self.amount), 1.5) * 17 * 365 * 86400
+                    request.creationDate = index % 1500 < odd.count ? Date(timeIntervalSince1970: odd[index % 1500]) : newest.addingTimeInterval(-age)
+                }
+            }
+            done = end
+        }
+        report("gefüllt: \(PHAsset.fetchAssets(with: nil).count) Aufnahmen in \(Int(Date().timeIntervalSince(begin))) s")
+    }
+
+    private static func footprint() -> Double {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        _ = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count) }
+        }
+        return Double(info.phys_footprint) / 1_000_000
+    }
+
+    /// Misst, wie lange die Oberfläche höchstens stillsteht und wie viel Speicher die App belegt.
+    private final class Watch: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stall = 0.0, blocked = 0.0, memory = 0.0, isRunning = true
+        init() {
+            Thread.detachNewThread { [self] in
+                while lock.withLock({ isRunning }) {
+                    let start = CACurrentMediaTime(), gate = DispatchSemaphore(value: 0)
+                    DispatchQueue.main.async { gate.signal() }
+                    gate.wait()
+                    let wait = CACurrentMediaTime() - start, size = MengenTests.footprint()
+                    lock.withLock {
+                        stall = max(stall, wait)
+                        if wait > 0.1 { blocked += wait }
+                        memory = max(memory, size)
+                    }
+                    usleep(20_000)
+                }
+            }
+        }
+        func read() -> String {
+            lock.withLock {
+                defer { stall = 0; blocked = 0; memory = 0 }
+                return String(format: "längster Stillstand %.2f s, blockiert %.1f s, Speicher %.0f MB", stall, blocked, memory)
+            }
+        }
+        func stop() { lock.withLock { isRunning = false } }
+    }
+
+    @MainActor
+    func test2Laden() async throws {
+        let watch = Watch()
+        report("Start: Speicher \(Int(Self.footprint())) MB, Aufnahmen \(PHAsset.fetchAssets(with: nil).count)")
+        let library = PhotoLibrary()
+        var updates = 0
+        library.onUpdate = { updates += 1 }
+        var start = Date()
+        await library.reload()
+        report(String(format: "geladen: %d in %.1f s, %d Monate, ", library.items.count, Date().timeIntervalSince(start), library.months.count) + watch.read())
+        XCTAssertGreaterThan(library.items.count, amount * 8 / 10)
+
+        start = Date()
+        for round in 1...4 {
+            try await Task.sleep(nanoseconds: 15_000_000_000)
+            report("nach \(round * 15) s: gemessen \(library.items.filter(\.isMeasured).count), Aktualisierungen \(updates), " + watch.read())
+        }
+
+        // Ein Abgleich mit iCloud meldet laufend Änderungen.
+        let some = PHAsset.fetchAssets(with: nil)
+        for index in 0..<120 {
+            let asset = some.object(at: index * 7 % some.count)
+            try? await PHPhotoLibrary.shared().performChanges {
+                PHAssetChangeRequest(for: asset).isFavorite.toggle()
+                if index % 10 == 0 { PHAssetCreationRequest.forAsset().addResource(with: .photo, data: Self.picture(index), options: nil) }
+            }
+        }
+        report("nach 120 Änderungen: " + watch.read())
+        for round in 1...3 {
+            try await Task.sleep(nanoseconds: 15_000_000_000)
+            report("danach \(round * 15) s: Aktualisierungen \(updates), " + watch.read())
+        }
+        watch.stop()
+    }
+}

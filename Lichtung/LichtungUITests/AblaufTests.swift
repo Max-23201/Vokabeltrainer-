@@ -199,6 +199,34 @@ final class AblaufTests: XCTestCase {
         snap("v-video")
     }
 
+    /// Übersicht, langes Scrollen und Öffnen, während die App im Hintergrund noch auswertet
+    func testAusdauer() {
+        enter()
+        pause(2)
+        snap("a-uebersicht")
+        for _ in 0..<4 {
+            app.swipeUp(velocity: .fast)
+            pause(1)
+        }
+        snap("a-gescrollt")
+        for _ in 0..<6 { app.swipeDown(velocity: .fast) }
+        pause(2)
+        app.buttons["gross"].firstMatch.tap()
+        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 30), "Die Bühne öffnet sich nicht")
+        pause(1)
+        app.buttons["weg"].tap()
+        pause(2)
+        snap("a-buehne")
+        app.buttons["zurueck"].tap()
+        XCTAssertTrue(app.buttons["pruefen"].firstMatch.waitForExistence(timeout: 30), "Der rote Knopf fehlt")
+        XCUIDevice.shared.press(.home)
+        pause(3)
+        app.activate()
+        pause(3)
+        snap("a-danach")
+        XCTAssertEqual(app.state, .runningForeground, "Die App ist abgestürzt")
+    }
+
     /// Der erste Start: Die App stellt sich vor, fragt nach den Fotos und zeigt sie dann.
     func testWillkommen() {
         app.resetAuthorizationStatus(for: .photos)
