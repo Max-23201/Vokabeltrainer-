@@ -99,23 +99,14 @@ final class PhotoLibrary {
         return PHAsset.fetchAssets(with: options)
     }
 
-    /// Geht alle Aufnahmen in kleinen Portionen durch, damit der Speicher auch bei Zehntausenden Fotos klein bleibt.
-    nonisolated private static func forEach(in fetch: PHFetchResult<PHAsset>, _ body: @escaping (PHAsset, Int) -> Void) {
-        let count = fetch.count
-        for start in stride(from: 0, to: count, by: 500) {
-            autoreleasepool {
-                fetch.enumerateObjects(at: IndexSet(integersIn: start..<min(start + 500, count)), options: []) { asset, position, _ in body(asset, position) }
-            }
-        }
-    }
-
     nonisolated private static func load(sizes: [String: Int64]) -> Snapshot {
         let fetch = fetchAll()
         var items: [PhotoItem] = []
         var positions: [String: Int] = [:]
         items.reserveCapacity(fetch.count)
         positions.reserveCapacity(fetch.count)
-        forEach(in: fetch) { asset, position in
+        // Alles in einem Durchgang: Portionen über `enumerateObjects(at:)` dauern bei 23.000 Aufnahmen zwanzigmal so lange.
+        fetch.enumerateObjects { asset, position, _ in
             guard asset.mediaType == .image || asset.mediaType == .video else { return }
             let item = PhotoItem(
                 id: asset.localIdentifier,
@@ -140,7 +131,7 @@ final class PhotoLibrary {
         let fetch = fetchAll()
         var positions: [String: Int] = [:]
         positions.reserveCapacity(fetch.count)
-        forEach(in: fetch) { asset, position in positions[asset.localIdentifier] = position }
+        fetch.enumerateObjects { asset, position, _ in positions[asset.localIdentifier] = position }
         return AssetIndex(fetch: fetch, positions: positions)
     }
 

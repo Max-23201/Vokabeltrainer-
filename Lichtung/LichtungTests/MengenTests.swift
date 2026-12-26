@@ -144,6 +144,7 @@ final class MengenTests: XCTestCase {
         await library.reload()
         report(String(format: "geladen: %d in %.1f s, %d Monate, ", library.items.count, Date().timeIntervalSince(start), library.months.count) + watch.read())
         XCTAssertGreaterThan(library.items.count, amount * 8 / 10)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 10, "Das Laden dauert zu lange")
 
         start = Date()
         for round in 1...4 {
