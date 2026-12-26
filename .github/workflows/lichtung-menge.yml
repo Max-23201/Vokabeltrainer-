@@ -17,11 +17,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { probe: viele, menge: 23000, code: neu }
-          - { probe: seltsame, menge: 100, code: alt }
-          - { probe: seltsame, menge: 100, code: neu }
-    name: ${{ matrix.probe }} (${{ matrix.code }})
-    runs-on: macos-26
+          - { probe: seltsame, menge: 100, code: neu, os: macos-26 }
+          - { probe: seltsame, menge: 100, code: neu, os: macos-15 }
+    name: ${{ matrix.probe }} (${{ matrix.code }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 70
     env:
       GH_TOKEN: ${{ github.token }}
