@@ -17,6 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { probe: viele, menge: 23000, code: neu }
           - { probe: seltsame, menge: 100, code: alt }
           - { probe: seltsame, menge: 100, code: neu }
     name: ${{ matrix.probe }} (${{ matrix.code }})
@@ -52,7 +53,9 @@ jobs:
       - name: Zugriff erlauben
         run: $LAUF -destination "id=$UDID" -only-testing:LichtungUITests/AblaufTests/testVideoImStapel -resultBundlePath eins.xcresult > eins.log 2>&1 || true
       - name: Füllen
-        run: TEST_RUNNER_MENGE=${{ matrix.menge }} $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test1Fuellen -resultBundlePath zwei.xcresult > zwei.log 2>&1 || true
+        run: |
+          (for n in 1 2 3; do sleep 75; P=$(pgrep -x Lichtung | tail -1); [ -n "$P" ] && sample "$P" 3 -file "stapel$n.txt" > /dev/null 2>&1; done) &
+          TEST_RUNNER_MENGE=${{ matrix.menge }} $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test1Fuellen -resultBundlePath zwei.xcresult > zwei.log 2>&1 || true
       - name: Messen
         run: TEST_RUNNER_MENGE=${{ matrix.menge }} $LAUF -destination "id=$UDID" -only-testing:LichtungTests/MengenTests/test2Laden -resultBundlePath drei.xcresult > drei.log 2>&1 || FEHLER=1; exit ${FEHLER:-0}
       - name: Bedienen
@@ -88,5 +91,10 @@ jobs:
                       json.dump({'content': base64.b64encode(open('k.jpg', 'rb').read()).decode(), 'encoding': 'base64'}, open('k.json', 'w'))
                       r = subprocess.run(['gh', 'api', f'repos/{repo}/git/blobs', '--input', 'k.json', '--jq', '.sha'], capture_output=True, text=True)
                       bilder.append(re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName']) + ' ' + r.stdout.strip())
+          for f in ['eins.log', 'zwei.log', 'drei.log', 'vier.log'] + sorted(glob.glob('stapel*.txt')):
+              if not os.path.exists(f) or os.path.getsize(f) > 20_000_000: continue
+              json.dump({'content': base64.b64encode(open(f, 'rb').read()).decode(), 'encoding': 'base64'}, open('k.json', 'w'))
+              r = subprocess.run(['gh', 'api', f'repos/{repo}/git/blobs', '--input', 'k.json', '--jq', '.sha'], capture_output=True, text=True)
+              bilder.append(f + ' ' + r.stdout.strip())
           print('::notice title=Bilder::' + '%0A'.join(bilder))
           PY

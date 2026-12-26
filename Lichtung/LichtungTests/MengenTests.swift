@@ -13,7 +13,7 @@ final class MengenTests: XCTestCase {
         amount = Int(ProcessInfo.processInfo.environment["MENGE"] ?? "") ?? 0
         try XCTSkipIf(amount == 0, "Nur mit MENGE=…")
         XCTAssertEqual(PHPhotoLibrary.authorizationStatus(for: .readWrite), .authorized, "Kein Zugriff auf die Fotos")
-        executionTimeAllowance = 1500
+        executionTimeAllowance = amount > 1000 ? 1500 : 300
     }
 
     private func report(_ text: String) { print("MESSUNG \(text)") }
@@ -54,7 +54,8 @@ final class MengenTests: XCTestCase {
         for frame in 0..<10 {
             var buffer: CVPixelBuffer?
             CVPixelBufferCreate(nil, 160, 120, kCVPixelFormatType_32BGRA, nil, &buffer)
-            while !input.isReadyForMoreMediaData { try await Task.sleep(nanoseconds: 5_000_000) }
+            while !input.isReadyForMoreMediaData, writer.status == .writing { try await Task.sleep(nanoseconds: 5_000_000) }
+            guard writer.status == .writing else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
             if let buffer { adaptor.append(buffer, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: 10)) }
         }
         input.markAsFinished()
@@ -64,11 +65,12 @@ final class MengenTests: XCTestCase {
 
     /// Legt Fotos und Videos aus 17 Jahren an, dazu einige mit kaputten Datumsangaben.
     func test1Fuellen() async throws {
-        let pictures = (0..<120).map(Self.picture), clip = try await Self.video()
         let begin = Date(), newest = Date()
+        let pictures = (0..<120).map(Self.picture), clip = try await Self.video()
         let special = amount > 1000 ? [] : [(8064, 6048), (16_000, 3800), (1000, 16_000), (1, 1), (3, 4000)].map { Self.picture(width: $0, height: $1) }
         // Jahr 0 und Jahr 1: Mit dem Tag null füllen manche Programme eine fehlende Angabe.
         let odd = [-62_167_219_200.0, -62_135_596_800, -62_169_984_000, -62_135_769_600, -62_170_000_000, -90_000_000_000, -2_208_988_800, 0, 7_258_118_400]
+        report("Bilder und Video bereit nach \(Int(Date().timeIntervalSince(begin))) s")
         // Bei der kleinen Menge kommen alle Sonderfälle zu den vorhandenen Testfotos hinzu.
         var done = special.isEmpty ? PHAsset.fetchAssets(with: nil).count : 0
         while done < amount, Date().timeIntervalSince(begin) < 1080 {
@@ -88,6 +90,7 @@ final class MengenTests: XCTestCase {
                 }
             }
             done = end
+            if done % 2000 == 0 { report("\(done) nach \(Int(Date().timeIntervalSince(begin))) s") }
         }
         report("gefüllt: \(PHAsset.fetchAssets(with: nil).count) Aufnahmen in \(Int(Date().timeIntervalSince(begin))) s")
     }
