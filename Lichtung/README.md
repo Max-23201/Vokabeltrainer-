@@ -13,6 +13,8 @@ Oben stehen zwei Knöpfe für zwei Arbeitsweisen.
 
 Unter „Extras“ gibt es eigene Stapel für „An diesem Tag“, neue Fotos, Screenshots, Videos und große Dateien, außerdem die kurze Einführung. Beim Wischen helfen Zoom mit zwei Fingern und Rückgängig.
 
+**Videos** laufen von selbst und immer stumm. Antippen hält das Video an und startet es wieder. Der Knopf oben rechts auf dem Video schaltet den Ton ein und aus.
+
 **Doppelte**
 
 - **Finden:** Die App sucht im Hintergrund nach Serien vom selben Motiv und nach Kopien. Zu einer Serie gehören Fotos, die höchstens zwei Minuten auseinanderliegen. Kopien findet sie in der ganzen Mediathek.

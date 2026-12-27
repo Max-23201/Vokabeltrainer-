@@ -11,6 +11,11 @@ final class StageView: UIView {
     private let textures: TextureStore
     private let haptics: Haptics
     private var video: VideoFeed?
+    /// Gehört über den Staub. Deshalb legt der Aufrufer die Ansicht dorthin.
+    let controls = VideoControls()
+    /// Video, das gerade geladen wird, und seit wann
+    private var awaited: (item: PhotoItem, since: Double, hasFailed: Bool)?
+    private var hasSound = false { didSet { if hasSound != oldValue { updateElements() } } }
     private var renderer: DustRenderer?
 
     private let glow = [UIImageView(), UIImageView()]
@@ -109,6 +114,7 @@ final class StageView: UIView {
         backButton.addAction(UIAction { [weak self] _ in self?.leave() }, for: .touchUpInside)
         undoButton.addAction(UIAction { [weak self] _ in self?.undo() }, for: .touchUpInside)
         seesaw.onTap = { [weak self] direction in self?.nudge(direction) }
+        controls.sound.addAction(UIAction { [weak self] _ in self?.toggleSound() }, for: .touchUpInside)
         addSubview(seesaw)
 
         let pinch = UIPinchGestureRecognizer(target: self, action: #selector(pinched(_:)))
@@ -116,13 +122,12 @@ final class StageView: UIView {
         cardElement.accessibilityContainer = self
         cardElement.accessibilityTraits = .image
         cardElement.accessibilityIdentifier = "foto"
-        cardElement.accessibilityHint = "Nach links wischen löscht, nach rechts wischen behält."
         cardElement.accessibilityCustomActions = [
             UIAccessibilityCustomAction(name: "Weg") { [weak self] _ in self?.nudge(-1); return true },
             UIAccessibilityCustomAction(name: "Bleibt") { [weak self] _ in self?.nudge(1); return true },
             UIAccessibilityCustomAction(name: "Rückgängig") { [weak self] _ in self?.undo(); return true },
         ]
-        accessibilityElements = [backButton, titleLabel, subtitleLabel, undoButton, cardElement, seesaw]
+        updateElements()
     }
 
     @available(*, unavailable)
@@ -232,6 +237,9 @@ final class StageView: UIView {
         motes = []
         moteBuffer = nil
         video?.stop()
+        awaited = nil
+        controls.isHidden = true
+        controls.set(mark: .none, animated: false)
         textures.keep(only: [])
         plainPhoto.image = nil
     }
@@ -305,11 +313,14 @@ final class StageView: UIView {
             if item.isFavorite { parts.append("Favorit") }
             subtitleLabel.text = parts.joined(separator: ", ")
             cardElement.accessibilityLabel = "\(item.isVideo ? "Video" : "Foto") vom \(Format.moment(item.date))"
+            cardElement.accessibilityHint = (item.isVideo ? "Tippen hält das Video an oder startet es. " : "") + "Nach links wischen löscht, nach rechts wischen behält."
         } else {
             titleLabel.text = stack.name
             subtitleLabel.text = "Alles sortiert"
             cardElement.accessibilityLabel = "Alles sortiert"
+            cardElement.accessibilityHint = nil
         }
+        updateCardValue()
         if let item = cards.first?.item { cardElement.accessibilityFrameInContainerSpace = place(item) }
     }
 
@@ -328,9 +339,76 @@ final class StageView: UIView {
             return
         }
         guard video.itemID != item.id else { return }
+        awaited = (item, CACurrentMediaTime(), false)
         library.playerItem(for: item) { [weak self] playerItem in
             guard let self, self.isRunning, self.cards.first?.item === item else { return }
-            self.video?.play(playerItem, for: item)
+            if let playerItem {
+                self.awaited = nil
+                self.video?.play(playerItem, for: item)
+            } else {
+                self.awaited?.hasFailed = true
+            }
+        }
+    }
+
+    // MARK: Video bedienen
+
+    /// Der Tonknopf liegt in einer anderen Ansicht und steht nur bei Videos in der Vorlesereihenfolge.
+    private func updateElements() {
+        accessibilityElements = [backButton, titleLabel, subtitleLabel, undoButton] + (hasSound ? [controls.sound] : []) + [cardElement, seesaw]
+    }
+
+    private func toggleSound() {
+        guard let video, video.itemID != nil, video.itemID == cards.first?.item.id else { return }
+        video.isMuted.toggle()
+        haptics.tap()
+    }
+
+    private func togglePlayback() {
+        guard let video, let item = cards.first?.item, item.isVideo else { return }
+        if video.itemID == item.id {
+            video.setPlaying(!video.isPlaying)
+            haptics.tap()
+        } else if awaited?.hasFailed == true {
+            haptics.tap()
+            playVideoIfNeeded()
+        }
+    }
+
+    private func updateControls(now: Double) {
+        guard let video, let card = cards.first, card.item.isVideo else {
+            controls.isHidden = true
+            controls.set(mark: .none, animated: false)
+            hasSound = false
+            return
+        }
+        let isReady = video.itemID == card.item.id, mark: VideoControls.Mark
+        if isReady {
+            mark = video.isPlaying ? .none : .paused
+        } else if let awaited, awaited.item === card.item {
+            // Kurzes Laden braucht kein Zeichen.
+            mark = awaited.hasFailed ? .unavailable : now - awaited.since > 0.7 ? .loading : .none
+        } else {
+            mark = .none
+        }
+        // Beim Wegziehen, Zerfallen und Vergrößern gehört das Bild allein dem Video.
+        let pull = abs(card.x.value) / (Double(bounds.width) * 0.18), isZoomed = pinch != nil || !card.zoom.isAtRest
+        let alpha = isZoomed ? 0 : (1 - clamp(pull)) * clamp((entrance.value - 0.85) / 0.1) * clamp((card.rise.value - 0.85) / 0.1) * (1 - clamp(card.dust * 6))
+        let isNew = mark != controls.mark
+        controls.follow(place(card.item), offset: CGPoint(x: card.x.value, y: card.y.value), alpha: alpha, isReady: isReady)
+        controls.set(isMuted: video.isMuted)
+        controls.set(mark: mark)
+        hasSound = isReady
+        if isNew { updateCardValue() }
+    }
+
+    private func updateCardValue() {
+        guard let item = cards.first?.item, item.isVideo else { return cardElement.accessibilityValue = nil }
+        switch controls.mark {
+        case .none: cardElement.accessibilityValue = "läuft"
+        case .paused: cardElement.accessibilityValue = "angehalten"
+        case .loading: cardElement.accessibilityValue = "wird geladen"
+        case .unavailable: cardElement.accessibilityValue = "nicht verfügbar"
         }
     }
 
@@ -345,6 +423,8 @@ final class StageView: UIView {
         position += 1
         if direction > 0 { keptCount += 1 }
         onDecide?(item, verdict)
+        // Ein weggewischtes Video soll nicht weiterreden.
+        video?.isMuted = true
 
         card.decision = direction
         card.speed = speed
@@ -489,10 +569,7 @@ final class StageView: UIView {
                 return
             }
             let isTap = abs(dx) < 6 && abs(dy) < 6 && last.time - first.time < 0.35
-            if isTap, card.item.isVideo, let video, video.itemID == card.item.id {
-                video.isMuted.toggle()
-                haptics.tap()
-            }
+            if isTap, place(card.item).insetBy(dx: -8, dy: -8).contains(last.point) { togglePlayback() }
         }
         card.x.tune(stiffness: 230, damping: 21)
         card.x.target = 0
@@ -625,7 +702,11 @@ final class StageView: UIView {
             return card.dust >= 1
         }
 
+        // Folgt kein weiteres Video, endet das weggewischte mit seinem Staub.
+        if let video, let id = video.itemID, cards.first?.item.id != id, !leaving.contains(where: { $0.item.id == id }) { video.stop() }
+
         layoutBar()
+        updateControls(now: now)
         video?.refresh()
         draw(beat, into: dust)
     }

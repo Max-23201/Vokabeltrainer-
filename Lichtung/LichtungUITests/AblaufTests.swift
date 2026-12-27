@@ -243,8 +243,75 @@ final class AblaufTests: XCTestCase {
         enter()
         pause(2)
         openExtra("videos")
-        pause(3)
+        let video = app.images["foto"].firstMatch, sound = app.buttons["ton"].firstMatch
+        XCTAssertTrue(sound.waitForExistence(timeout: 30), "Der Tonknopf fehlt")
+        pause(2)
         snap("v-video")
+        XCTAssertEqual(sound.value as? String, "aus", "Ein Video muss stumm beginnen")
+        XCTAssertEqual(video.value as? String, "läuft")
+        XCTAssertGreaterThan(motion(), 0.004, "Das Video bewegt sich nicht")
+
+        sound.tap()
+        expect(sound, "an", "Der Tonknopf schaltet den Ton nicht ein")
+        pause(0.6)
+        snap("v-ton")
+        XCTAssertEqual(video.value as? String, "läuft", "Der Tonknopf darf das Video nicht anhalten")
+        XCTAssertGreaterThan(motion(), 0.004, "Mit Ton bewegt sich das Video nicht mehr")
+
+        video.tap()
+        expect(video, "angehalten", "Antippen hält das Video nicht an")
+        pause(1)
+        snap("v-angehalten")
+        XCTAssertLessThan(motion(), 0.001, "Das angehaltene Video bewegt sich noch")
+
+        video.tap()
+        expect(video, "läuft", "Antippen startet das Video nicht wieder")
+        pause(0.8)
+        XCTAssertGreaterThan(motion(), 0.004, "Das Video läuft nicht weiter")
+        XCTAssertEqual(sound.value as? String, "an", "Anhalten darf den Ton nicht umschalten")
+
+        sound.tap()
+        expect(sound, "aus", "Der Tonknopf schaltet den Ton nicht aus")
+        pause(0.8)
+        XCTAssertGreaterThan(motion(), 0.004, "Stumm geschaltet läuft das Video nicht weiter")
+
+        // Das nächste Video beginnt wieder von selbst und stumm.
+        sound.tap()
+        expect(sound, "an", "Der Tonknopf schaltet den Ton nicht wieder ein")
+        app.buttons["bleibt"].tap()
+        pause(3)
+        snap("v-naechstes")
+        XCTAssertTrue(sound.waitForExistence(timeout: 20), "Der Tonknopf fehlt beim zweiten Video")
+        XCTAssertEqual(sound.value as? String, "aus", "Das nächste Video muss stumm beginnen")
+        XCTAssertEqual(video.value as? String, "läuft")
+        XCTAssertGreaterThan(motion(), 0.004, "Das zweite Video bewegt sich nicht")
+    }
+
+    private func expect(_ element: XCUIElement, _ value: String, _ message: String) {
+        let done = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 10), .completed, message)
+    }
+
+    /// Wie stark sich die Bildmitte innerhalb einer Dreiviertelsekunde verändert (0 = gar nicht)
+    private func motion() -> Double {
+        let first = middle()
+        pause(0.75)
+        let second = middle()
+        guard first.count == second.count, !first.isEmpty else { return 0 }
+        return zip(first, second).reduce(0) { $0 + abs(Double($1.0) - Double($1.1)) } / Double(first.count) / 255
+    }
+
+    private func middle() -> [UInt8] {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return [] }
+        let width = Double(image.width), height = Double(image.height)
+        guard let part = image.cropping(to: CGRect(x: width * 0.12, y: height * 0.32, width: width * 0.76, height: height * 0.3)) else { return [] }
+        var pixels = [UInt8](repeating: 0, count: 96 * 96 * 4)
+        pixels.withUnsafeMutableBytes { bytes in
+            let context = CGContext(data: bytes.baseAddress, width: 96, height: 96, bitsPerComponent: 8, bytesPerRow: 96 * 4,
+                                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+            context?.draw(part, in: CGRect(x: 0, y: 0, width: 96, height: 96))
+        }
+        return pixels
     }
 
     /// Übersicht, langes Scrollen und Öffnen, während die App im Hintergrund noch auswertet

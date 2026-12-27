@@ -18,8 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: doppelte, tests: 'testDoppelte', os: macos-15 }
-          - { name: start, tests: 'testWillkommen testEinfuehrungAblehnenUndUeberspringen testAblauf', os: macos-26 }
+          - { name: video-15, tests: 'testVideoImStapel', os: macos-15 }
+          - { name: video-26, tests: 'testVideoImStapel', os: macos-26 }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40

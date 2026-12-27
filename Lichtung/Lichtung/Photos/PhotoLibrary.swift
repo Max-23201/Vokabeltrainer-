@@ -309,13 +309,13 @@ final class PhotoLibrary {
         if let request { manager.cancelImageRequest(request) }
     }
 
-    func playerItem(for item: PhotoItem, handler: @escaping @MainActor (AVPlayerItem) -> Void) {
+    /// Liefert nichts, wenn das Video nicht zu bekommen ist, etwa ohne Netz bei einem Video in iCloud.
+    func playerItem(for item: PhotoItem, handler: @escaping @MainActor (AVPlayerItem?) -> Void) {
         guard item.isVideo, let asset = asset(for: item) else { return }
         let options = PHVideoRequestOptions()
         options.deliveryMode = .automatic
         options.isNetworkAccessAllowed = true
         manager.requestPlayerItem(forVideo: asset, options: options) { playerItem, _ in
-            guard let playerItem else { return }
             DispatchQueue.main.async { handler(playerItem) }
         }
     }

@@ -17,27 +17,75 @@ final class VideoFeed {
     private var held: CVMetalTexture?
     private var loopObserver: NSObjectProtocol?
 
+    /// Ob das Video laufen soll. Solange die App im Hintergrund ist, hält es trotzdem an.
+    private(set) var isPlaying = true
+    private var isSuspended = false
+
+    private enum Tone { case silent, ready, audible }
+    private var tone = Tone.silent
+    /// Das Umschalten kann kurz dauern und soll keine Bewegung stocken lassen.
+    private static let audio = DispatchQueue(label: "ton", qos: .userInitiated)
+
     init(device: MTLDevice) {
         CVMetalTextureCacheCreate(nil, nil, device, nil, &cache)
         player.isMuted = true
         // Stumme Videos sollen laufende Musik nicht anhalten.
-        try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        Self.audio.async { try? AVAudioSession.sharedInstance().setCategory(.ambient) }
         player.preventsDisplaySleepDuringVideoPlayback = false
+
+        let center = NotificationCenter.default
+        center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            let hasBegun = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue
+            MainActor.assumeIsolated { self?.interrupted(hasBegun: hasBegun) }
+        }
+        center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+            guard note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+            // Kopfhörer weg: Der Ton soll nicht plötzlich aus dem Lautsprecher kommen.
+            MainActor.assumeIsolated { self?.interrupted(hasBegun: true) }
+        }
     }
 
     var isMuted: Bool {
         get { player.isMuted }
         set {
             player.isMuted = newValue
-            // Mit Ton auch dann abspielen, wenn das iPhone stumm geschaltet ist. Andere Musik läuft leiser weiter.
+            update()
+        }
+    }
+
+    func setPlaying(_ playing: Bool) {
+        isPlaying = playing
+        update()
+    }
+
+    private func interrupted(hasBegun: Bool) {
+        if hasBegun, !isMuted { isPlaying = false }
+        update()
+    }
+
+    /// Bringt Bild und Ton auf den gewünschten Stand.
+    private func update() {
+        let runs = itemID != nil && isPlaying && !isSuspended
+        if runs { player.play() } else { player.pause() }
+
+        let next: Tone = itemID == nil || player.isMuted ? .silent : runs ? .audible : .ready
+        guard next != tone else { return }
+        tone = next
+        Self.audio.async { [weak self] in
             let session = AVAudioSession.sharedInstance()
-            if newValue {
-                try? session.setActive(false, options: .notifyOthersOnDeactivation)
-                try? session.setCategory(.ambient)
-            } else {
+            switch next {
+            case .audible:
+                // Mit Ton auch dann abspielen, wenn das iPhone stumm geschaltet ist. Andere Musik läuft leiser weiter.
                 try? session.setCategory(.playback, options: .duckOthers)
                 try? session.setActive(true)
+            case .ready:
+                try? session.setActive(false, options: .notifyOthersOnDeactivation)
+            case .silent:
+                try? session.setActive(false, options: .notifyOthersOnDeactivation)
+                try? session.setCategory(.ambient)
             }
+            // Das Abmelden kann ein stummes Video mit anhalten. Dann läuft es hier weiter.
+            Task { @MainActor in self?.update() }
         }
     }
 
@@ -58,11 +106,11 @@ final class VideoFeed {
         loopObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: playerItem, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.player.seek(to: .zero)
-                self?.player.play()
+                self?.update()
             }
         }
         player.replaceCurrentItem(with: playerItem)
-        player.play()
+        update()
 
         let asset = playerItem.asset
         Task { [weak self] in
@@ -100,11 +148,13 @@ final class VideoFeed {
         texture = nil
         itemID = nil
         quarterTurns = 0
-        if !isMuted { isMuted = true }
+        // Jedes Video beginnt von selbst und stumm.
+        isPlaying = true
+        isMuted = true
     }
 
     func setPaused(_ paused: Bool) {
-        guard itemID != nil else { return }
-        if paused { player.pause() } else { player.play() }
+        isSuspended = paused
+        update()
     }
 }

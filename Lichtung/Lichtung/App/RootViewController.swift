@@ -54,7 +54,7 @@ final class RootViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = Theme.paper
-        for child in [strata, duplicates, pending, modes, stage, review, compare, finale, tutorial, welcome, dust, toast] as [UIView] { view.addSubview(child) }
+        for child in [strata, duplicates, pending, modes, stage, review, compare, finale, tutorial, welcome, dust, stage.controls, toast] as [UIView] { view.addSubview(child) }
         for hidden in [duplicates, pending, stage, review, compare, finale, tutorial, welcome, toast] as [UIView] { hidden.isHidden = true }
 
         strata.wake = { [weak self] in self?.wake() }
@@ -108,7 +108,7 @@ final class RootViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        for child in [stage, review, compare, finale, tutorial, welcome, dust] as [UIView] where child.frame != view.bounds { child.frame = view.bounds }
+        for child in [stage, review, compare, finale, tutorial, welcome, dust, stage.controls] as [UIView] where child.frame != view.bounds { child.frame = view.bounds }
         for child in [strata, duplicates] as [UIView] {
             // Beide können gerade zur Seite geschoben sein.
             child.bounds.size = view.bounds.size
