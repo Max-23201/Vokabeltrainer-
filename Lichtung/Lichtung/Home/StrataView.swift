@@ -1,6 +1,7 @@
 import UIKit
 
-/// Startseite: Die Mediathek als randlose Farbschichten. Jede Schicht ist ein Monat, ihre Höhe zeigt den Speicherplatz.
+/// Startseite: Die Mediathek als randlose Farbschichten. Jede Schicht ist ein Jahr, ihre Höhe zeigt den Speicherplatz.
+/// Ein Tipp klappt die Monate darunter auf.
 ///
 /// Eine durchsichtige `UIScrollView` liefert nur die Scrollphysik. Gezeichnet wird darunter, damit sich Höhe,
 /// Schrift und Krümmung jeder Schicht in jedem Bild neu berechnen lassen.
@@ -37,6 +38,8 @@ final class StrataView: UIView {
         var goal: Double
         var press = Spring(0, stiffness: 320, damping: 20)
         var startsAt: Double?
+        /// Klappt gerade zu und verschwindet danach
+        var isLeaving = false
         /// Liegt beim Auftritt weit unterhalb des Bildschirms und springt gleich auf ihre Höhe
         var isFar = false
         init(_ model: RowModel) {
@@ -68,9 +71,8 @@ final class StrataView: UIView {
     private var needsLayer = true { didSet { if needsLayer { wake?() } } }
     /// Weckt den Takt der App, sobald es wieder etwas zu zeichnen gibt.
     var wake: (() -> Void)?
-    /// Ob Schichten unter die Statusleiste gescrollt sind
-    private(set) var isUnderStatusBar = false { didSet { if isUnderStatusBar != oldValue { onStatusBarChange?() } } }
-    var onStatusBarChange: (() -> Void)?
+    /// Platz für die Knöpfe am oberen Rand
+    var topSpace: Double = 0 { didSet { if topSpace != oldValue { updateContentSize(); needsLayer = true } } }
     /// Platz für den roten Knopf am unteren Rand
     var bottomSpace: Double = 0 { didSet { if bottomSpace != oldValue { updateContentSize() } } }
 
@@ -117,12 +119,12 @@ final class StrataView: UIView {
             above += model.height
             return above > Double(scroll.contentOffset.y)
         } ?? 0
-        for row in rows where !known.contains(row.key) { row.cells.forEach(recycle) }
-
+        let previous = rows
         rows = models.enumerated().map { index, model in
             let row: Row
             if let existing = old[model.key] {
                 row = existing
+                row.isLeaving = false
                 row.goal = model.height
                 if existing.cells.map(\.model.key) == model.cells.map(\.key) {
                     for (cell, new) in zip(existing.cells, model.cells) { cell.model = new }
@@ -147,12 +149,28 @@ final class StrataView: UIView {
             }
             return row
         }
+        // Was wegfällt, klappt an seiner Stelle zu.
+        var anchor: Row?
+        for row in previous {
+            if known.contains(row.key) {
+                anchor = row
+            } else if animated, delay == nil, !Motion.isReduced, row.height.value > 1, transition?.row !== row {
+                row.isLeaving = true
+                row.goal = 0
+                row.height.target = 0
+                row.startsAt = nil
+                rows.insert(row, at: anchor.flatMap { a in rows.firstIndex { $0 === a } }.map { $0 + 1 } ?? 0)
+                anchor = row
+            } else {
+                row.cells.forEach(recycle)
+            }
+        }
         updateContentSize()
         rebuildProxies()
         needsLayer = true
     }
 
-    private var contentHeight: Double { rows.reduce(0) { $0 + $1.goal } + bottomSpace }
+    private var contentHeight: Double { rows.reduce(0) { $0 + $1.goal } + topSpace + bottomSpace }
 
     private func updateContentSize() {
         let size = CGSize(width: bounds.width, height: contentHeight)
@@ -161,6 +179,19 @@ final class StrataView: UIView {
     }
 
     func scrollToTop() { scroll.setContentOffset(.zero, animated: false) }
+
+    /// Rollt so, dass die Zeile `key` samt den `count` folgenden möglichst ganz zu sehen ist.
+    func reveal(_ key: String, andNext count: Int) {
+        let standing = rows.filter { !$0.isLeaving }
+        guard let index = standing.firstIndex(where: { $0.key == key }) else { return }
+        let top = standing[..<index].reduce(0) { $0 + $1.goal }, height = standing[index...].prefix(count + 1).reduce(0) { $0 + $1.goal }
+        let visible = Double(bounds.height) - topSpace - bottomSpace, offset = Double(scroll.contentOffset.y)
+        var goal = offset
+        if top + height > goal + visible { goal = top + height - visible }
+        if top < goal { goal = top }
+        goal = clamp(goal, 0, max(0, contentHeight - Double(bounds.height)))
+        if abs(goal - offset) > 1 { scroll.setContentOffset(CGPoint(x: 0, y: goal), animated: !Motion.isReduced) }
+    }
 
     // MARK: Takt
 
@@ -187,6 +218,8 @@ final class StrataView: UIView {
             row.height.step(beat.dt)
             row.press.step(beat.dt)
         }
+        for row in rows where row.isLeaving && row.height.value < 1 { row.cells.forEach(recycle) }
+        rows.removeAll { $0.isLeaving && $0.height.value < 1 }
         advanceTransition(beat)
         guard isActive else { return false }
         needsLayer = false
@@ -200,22 +233,21 @@ final class StrataView: UIView {
 
     private func frames() -> [(top: Double, bottom: Double)] {
         let height = Double(bounds.height), offset = Double(scroll.contentOffset.y)
-        let lens = Lens(height: height, offset: offset, contentHeight: contentHeight, wobble: wobble.value, isFlat: Motion.isReduced)
+        let lens = Lens(height: height - topSpace, offset: offset, contentHeight: contentHeight - topSpace, wobble: wobble.value, isFlat: Motion.isReduced)
         let pull = max(0, -offset), start = max(0, offset)
         var y = 0.0
         return rows.enumerated().map { index, row in
             var h = max(0, row.height.value) + row.press.value * 16
-            if index == 0 { h += pull }   // Ziehen am Anfang dehnt den Schriftzug
+            if index == 0 { h += pull }   // Ziehen am Anfang dehnt die erste Schicht
             let top = lens.map(y - start)
             y += h
-            return (top, lens.map(y - start))
+            return (topSpace + top, topSpace + lens.map(y - start))
         }
     }
 
     private func draw() {
         guard bounds.width > 0 else { return }
         let width = Double(bounds.width), height = Double(bounds.height), frames = frames()
-        let inset = 1 - clamp(Double(scroll.contentOffset.y) / 60)
 
         // Beim Öffnen weichen die anderen Schichten nach oben und unten aus.
         var above = 0.0, below = 0.0, openTop = 0.0, openBottom = height
@@ -238,28 +270,28 @@ final class StrataView: UIView {
                         let x = width * Double(i) / count, w = width / count
                         if i == transition.cell {
                             let rect = CGRect(x: left, y: openTop, width: right - left, height: openBottom - openTop)
-                            show(cell, in: rect, pose: .init(openness: k, flood: transition.flood, inset: inset), front: true)
+                            show(cell, in: rect, pose: .init(openness: k, flood: transition.flood), front: true)
                         } else {
                             let shift = i < transition.cell ? left - width * chosen / count : right - width * (chosen + 1) / count
-                            show(cell, in: CGRect(x: x + shift, y: openTop, width: w, height: openBottom - openTop), pose: .init(openness: k, inset: inset))
+                            show(cell, in: CGRect(x: x + shift, y: openTop, width: w, height: openBottom - openTop), pose: .init(openness: k))
                         }
                     }
                     continue
                 }
                 let shift = openIndex.map { index < $0 ? above : below } ?? 0
                 let top = frames[index].top + shift, bottom = frames[index].bottom + shift
-                let isVisible = bottom > -2 && top < height + 2 && bottom - top > 0.3
+                let isVisible = bottom > (openIndex == nil ? topSpace : 0) - 2 && top < height + 2 && bottom - top > 0.3
                 for (i, cell) in row.cells.enumerated() {
                     guard isVisible else {
                         recycle(cell)
                         continue
                     }
-                    // Schwarze Bänder trennt eine feine helle Linie.
-                    let gap = cell.model.content.isInverse ? 0.75 : 0
+                    // Schwarze Bänder und Monate trennt eine feine helle Linie.
+                    let gap = cell.model.content.isInverse || cell.model.content.spine != nil ? 0.75 : 0
                     let x = width * Double(i) / count
                     let rect = CGRect(x: x + (i > 0 ? gap : 0), y: top + gap, width: width / count - (i > 0 ? gap : 0) - (i < row.cells.count - 1 ? gap + 0.6 : 0),
                                       height: bottom - top - gap - (gap > 0 ? 0.6 : 0))
-                    show(cell, in: rect, pose: .init(inset: inset))
+                    show(cell, in: rect, pose: .init())
                 }
             }
         }
@@ -337,10 +369,9 @@ final class StrataView: UIView {
             if other === row { break }
             top += other.goal
         }
-        let height = Double(bounds.height), offset = Double(scroll.contentOffset.y)
-        guard top < offset || top + row.goal > offset + height - bottomSpace else { return }
-        let highest = max(0, contentHeight - height)
-        scroll.contentOffset.y = clamp(top + row.goal / 2 - height / 2, 0, highest)
+        let visible = Double(bounds.height) - topSpace, offset = Double(scroll.contentOffset.y)
+        guard top < offset || top + row.goal > offset + visible - bottomSpace else { return }
+        scroll.contentOffset.y = clamp(top + row.goal / 2 - visible / 2, 0, max(0, contentHeight - Double(bounds.height)))
         lastOffset = Double(scroll.contentOffset.y)
     }
 
@@ -376,6 +407,7 @@ final class StrataView: UIView {
     private func hit(_ point: CGPoint) -> (row: Row, cell: Cell)? {
         guard let index = frames().firstIndex(where: { Double(point.y) >= $0.top && Double(point.y) < $0.bottom }) else { return nil }
         let row = rows[index], count = row.cells.count
+        guard !row.isLeaving else { return nil }
         let column = min(count - 1, max(0, Int(point.x / bounds.width * CGFloat(count))))
         return (row, row.cells[column])
     }
@@ -405,7 +437,7 @@ final class StrataView: UIView {
     }
 
     private func rebuildProxies() {
-        let models = rows.flatMap { $0.cells.map(\.model) }
+        let models = rows.filter { !$0.isLeaving }.flatMap { $0.cells.map(\.model) }
         // Bestehende Stellvertreter bleiben, damit VoiceOver beim Aktualisieren nicht die Stelle verliert.
         if proxies.subviews.map({ ($0 as? Proxy)?.key }) != models.map(\.key) {
             proxies.subviews.forEach { $0.removeFromSuperview() }
@@ -427,8 +459,8 @@ final class StrataView: UIView {
 
     private func layoutProxies() {
         proxies.frame = CGRect(x: 0, y: 0, width: bounds.width, height: contentHeight)
-        var y = 0.0, index = 0
-        for row in rows {
+        var y = topSpace, index = 0
+        for row in rows where !row.isLeaving {
             for (i, _) in row.cells.enumerated() where index < proxies.subviews.count {
                 let w = Double(bounds.width) / Double(row.cells.count)
                 proxies.subviews[index].frame = CGRect(x: w * Double(i), y: y, width: w, height: row.goal)
@@ -442,7 +474,6 @@ final class StrataView: UIView {
 extension StrataView: UIScrollViewDelegate {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         needsLayer = true
-        isUnderStatusBar = scrollView.contentOffset.y > 16
     }
 }
 

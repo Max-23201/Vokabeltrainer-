@@ -159,58 +159,16 @@ extension ReviewView: UICollectionViewDataSource, UICollectionViewDelegate {
     }
 }
 
-/// Kachel, deren Rand schon bröckelt. Wird das Foto gerettet, wächst der Rand wieder zu.
 private final class CrumbleCell: UICollectionViewCell {
-    let photo = UIImageView()
-    private let crumble = CALayer()
-    private let badge = UILabel()
+    private let tile = CrumblePhoto()
+    var photo: UIImageView { tile.photo }
     private(set) var item: PhotoItem?
     var request: Int32?
     var onReuse: ((Int32) -> Void)?
 
-    /// Masken vom heilen Foto (0) bis zum bröckelnden Rand (letzte)
-    private static let masks: [CGImage] = {
-        let cells = 26, steps = 11
-        var order: [Double] = []
-        for y in 0..<cells {
-            for x in 0..<cells {
-                let u = (Double(x) + 0.5) / Double(cells), v = (Double(y) + 0.5) / Double(cells)
-                let edge = min(1 - u, (1 - v) * 1.3)
-                order.append(edge * 1.15 + 0.08 * sin(Double(x) * 0.9 + Double(y) * 0.5) + Double.random(in: 0...0.34))
-            }
-        }
-        return (0..<steps).compactMap { step in
-            let threshold = 0.30 * Double(step) / Double(steps - 1)
-            var bytes = [UInt8](repeating: 0, count: cells * cells * 4)
-            for i in 0..<cells * cells {
-                let isSolid = step == 0 || order[i] >= threshold
-                bytes[i * 4 + 3] = isSolid ? 255 : 0
-            }
-            guard let provider = CGDataProvider(data: Data(bytes) as CFData) else { return nil }
-            return CGImage(width: cells, height: cells, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: cells * 4,
-                           space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-                           provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-        }
-    }()
-
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.clipsToBounds = true
-        photo.contentMode = .scaleAspectFill
-        photo.clipsToBounds = true
-        photo.backgroundColor = UIColor(white: 0.18, alpha: 1)
-        contentView.addSubview(photo)
-        crumble.magnificationFilter = .nearest
-        crumble.contentsGravity = .resize
-        photo.layer.mask = crumble
-
-        badge.text = "Bleibt"
-        badge.font = Theme.text(13, .semibold)
-        badge.textColor = Theme.ink
-        badge.backgroundColor = Theme.light
-        badge.textAlignment = .center
-        badge.clipsToBounds = true
-        contentView.addSubview(badge)
+        contentView.addSubview(tile)
         isAccessibilityElement = true
         accessibilityTraits = .button
     }
@@ -220,18 +178,12 @@ private final class CrumbleCell: UICollectionViewCell {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        photo.frame = contentView.bounds
-        CATransaction.immediately { crumble.frame = photo.bounds }
-        let size = badge.sizeThatFits(bounds.size)
-        badge.bounds.size = CGSize(width: size.width + 18, height: size.height + 6)
-        badge.layer.cornerRadius = badge.bounds.height / 2
-        badge.center = CGPoint(x: 8 + badge.bounds.width / 2, y: bounds.height - 7 - badge.bounds.height / 2)
+        tile.frame = contentView.bounds
     }
 
     func show(_ item: PhotoItem, seed: Int) {
         self.item = item
-        // Gespiegelte Masken, damit nicht jede Kachel gleich bröckelt
-        crumble.transform = CATransform3DMakeScale(1, seed % 2 == 0 ? 1 : -1, 1)
+        tile.isFlipped = seed % 2 != 0
         accessibilityIdentifier = "kachel-\(seed)"
         setDoomed(item.verdict == .drop, animated: false)
     }
@@ -239,28 +191,7 @@ private final class CrumbleCell: UICollectionViewCell {
     func setDoomed(_ isDoomed: Bool, animated: Bool) {
         accessibilityLabel = item.map { "\($0.isVideo ? "Video" : "Foto") vom \(Format.day($0.date))" }
         accessibilityValue = isDoomed ? "wird gelöscht" : "bleibt"
-        let goal = isDoomed ? Self.masks.last : Self.masks.first
-        if animated, !Motion.isReduced {
-            let steps = CAKeyframeAnimation(keyPath: "contents")
-            steps.values = isDoomed ? Self.masks : Self.masks.reversed()
-            steps.calculationMode = .discrete
-            steps.duration = 0.38
-            crumble.add(steps, forKey: "crumble")
-        }
-        CATransaction.immediately { crumble.contents = goal }
-        let changes = {
-            self.photo.alpha = isDoomed ? 0.62 : 1
-            self.badge.transform = isDoomed ? CGAffineTransform(translationX: 0, y: 44) : .identity
-        }
-        if animated {
-            photo.transform = CGAffineTransform(scaleX: 0.93, y: 0.93)
-            UIView.animate(springDuration: 0.45, bounce: 0.35) {
-                changes()
-                self.photo.transform = .identity
-            }
-        } else {
-            changes()
-        }
+        tile.setDoomed(isDoomed, animated: animated)
     }
 
     override func prepareForReuse() {
@@ -268,8 +199,7 @@ private final class CrumbleCell: UICollectionViewCell {
         if let request { onReuse?(request) }
         request = nil
         item = nil
-        photo.image = nil
-        crumble.removeAllAnimations()
+        tile.reset()
         alpha = 1
         transform = .identity
     }

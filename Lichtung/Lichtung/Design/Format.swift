@@ -52,6 +52,12 @@ enum Format {
         return "\(integer(total)) \(word)"
     }
 
+    /// Auflösung in Megapixeln
+    static func megapixels(_ item: PhotoItem) -> String {
+        let value = Double(item.width) * Double(item.height) / 1_000_000
+        return "\(number(max(0.1, value), digits: value < 9.95 ? 1 : 0)) MP"
+    }
+
     static func duration(_ seconds: Double) -> String {
         let total = Int(seconds.rounded())
         let hours = total / 3600, minutes = total / 60 % 60, rest = total % 60

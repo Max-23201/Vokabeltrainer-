@@ -15,23 +15,30 @@ final class Stack {
     /// ausgeschriebener Name für Texte und VoiceOver
     let name: String
     let items: [PhotoItem]
-    var color: Swatch?
 
-    init(kind: Kind, label: String, name: String, items: [PhotoItem], color: Swatch? = nil) {
+    init(kind: Kind, label: String, name: String, items: [PhotoItem]) {
         self.kind = kind
         self.label = label
         self.name = name
         self.items = items
-        self.color = color
     }
 
     var openItems: [PhotoItem] { items.filter { $0.verdict == .open } }
     var openCount: Int { items.reduce(0) { $0 + ($1.verdict == .open ? 1 : 0) } }
 }
 
+/// Ein Jahr mit seinen Monaten, der neueste zuerst
+struct Year {
+    let number: Int
+    var months: [Stack]
+    var color = Swatch(l: 0.86, c: 0.02, h: 85)
+
+    var tally: Tally { months.reduce(Tally()) { $0 + $1.items.tally } }
+}
+
 /// Teilt die Mediathek in Stapel auf
 enum Stacks {
-    static let monthLabels = ["JAN", "FEB", "MÄR", "APR", "MAI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEZ"]
+    static let monthLabels = ["JANUAR", "FEBRUAR", "MÄRZ", "APRIL", "MAI", "JUNI", "JULI", "AUGUST", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DEZEMBER"]
 
     /// Die App zählt immer zwölf Monate, auch wenn auf dem iPhone ein anderer Kalender eingestellt ist.
     static var gregorian: Calendar {
@@ -56,18 +63,27 @@ enum Stacks {
             while end < dated, items[end].date >= interval.start { end += 1 }
             let parts = calendar.dateComponents([.year, .month], from: date)
             let year = parts.year ?? 0, month = (parts.month ?? 1) - 1
-            let short = String(format: "%02d", ((year % 100) + 100) % 100)
             result.append(Stack(
                 kind: .month(year * 12 + month),
-                label: "\(monthLabels[month]) \(short)",
+                label: monthLabels[month],
                 name: Format.month(date),
-                items: Array(items[start..<end]),
-                color: Palette.seasonal(month: month)
+                items: Array(items[start..<end])
             ))
             start = end
         }
         if start < items.count {
-            result.append(Stack(kind: .undated, label: "OHNE DATUM", name: "Ohne Datum", items: Array(items[start...]), color: Swatch(l: 0.80, c: 0.018, h: 80)))
+            result.append(Stack(kind: .undated, label: "OHNE DATUM", name: "Ohne Datum", items: Array(items[start...])))
+        }
+        return result
+    }
+
+    /// Fasst die Monate zu Jahren zusammen. Aufnahmen ohne Datum gehören zu keinem Jahr.
+    static func years(_ months: [Stack]) -> [Year] {
+        var result: [Year] = []
+        for stack in months {
+            guard case .month(let index) = stack.kind else { continue }
+            let number = index / 12
+            if result.last?.number == number { result[result.count - 1].months.append(stack) } else { result.append(Year(number: number, months: [stack])) }
         }
         return result
     }

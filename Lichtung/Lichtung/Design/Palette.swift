@@ -50,7 +50,7 @@ struct Swatch: Equatable, Codable {
     }
 }
 
-/// Bestimmt die Farbe eines Monats aus seinen Fotos.
+/// Bestimmt die Farbe eines Jahres aus seinen Fotos. Die Töne sind bewusst ruhig, damit die Übersicht übersichtlich bleibt.
 enum Palette {
     struct Peak: Codable, Equatable {
         var hue: Double
@@ -141,19 +141,19 @@ enum Palette {
 
     private static func options(for reading: Reading) -> [Option] {
         guard !reading.peaks.isEmpty, reading.colorfulness >= 0.0006 else {
-            return [Option(color: Swatch(l: 0.80, c: 0.018, h: 80), score: 0), Option(color: Swatch(l: 0.70, c: 0.018, h: 80), score: -0.1)]
+            return [Option(color: Swatch(l: 0.87, c: 0.018, h: 80), score: 0), Option(color: Swatch(l: 0.79, c: 0.018, h: 80), score: -0.1)]
         }
         return reading.peaks.flatMap { peak -> [Option] in
-            let l = clamp((peak.lightness * 0.45 + 0.42) * 0.5 + cuspLightness(peak.hue) * 0.5, 0.65, 0.89)
-            let c = clamp(0.055 + 1.1 * peak.chroma, 0.095, 0.19)
+            let l = clamp((peak.lightness * 0.45 + 0.42) * 0.4 + cuspLightness(peak.hue) * 0.3 + 0.27, 0.76, 0.89)
+            let c = clamp(0.045 + 0.45 * peak.chroma, 0.06, 0.11)
             let score = peak.weight * (0.35 + 5 * peak.chroma)
-            return [(0.0, 0.0), (0.08, 0.10), (-0.07, 0.14)].map { shift, cost in
-                Option(color: Swatch(l: clamp(l + shift, 0.62, 0.90), c: shift > 0 ? c * 0.82 : c, h: peak.hue), score: score - cost)
+            return [(0.0, 0.0), (0.06, 0.10), (-0.06, 0.14)].map { shift, cost in
+                Option(color: Swatch(l: clamp(l + shift, 0.70, 0.92), c: shift > 0 ? c * 0.82 : c, h: peak.hue), score: score - cost)
             }
         }
     }
 
-    /// Wählt für jeden Monat eine Farbe aus seinen Fotos, sodass sich benachbarte Schichten klar unterscheiden.
+    /// Wählt für jedes Jahr eine Farbe aus seinen Fotos, sodass sich benachbarte Schichten klar unterscheiden.
     /// `above` sind bereits feststehende Farben direkt darüber (oberste zuerst).
     static func strata(_ readings: [Reading], above: [Swatch] = []) -> [Swatch] {
         guard !readings.isEmpty else { return [] }
@@ -161,10 +161,10 @@ enum Palette {
         let choices = fixed + readings.map(options)
         func clash(_ a: Swatch, _ b: Swatch, _ weight: Double) -> Double {
             let d = a.distance(to: b)
-            return d < 0.20 ? weight * (1 - d / 0.20) : 0
+            return d < 0.12 ? weight * (1 - d / 0.12) : 0
         }
 
-        // Zustand: (Farbe dieses Monats, Farbe des Monats darüber)
+        // Zustand: (Farbe dieses Jahres, Farbe des Jahres darüber)
         var best: [[Double]] = choices[0].map { [$0.score] }
         var trail: [[[Int]]] = [choices[0].map { _ in [0] }]
         for i in 1..<max(1, choices.count) where i < choices.count {
@@ -206,11 +206,15 @@ enum Palette {
         return Array(result.dropFirst(fixed.count))
     }
 
-    /// Jahreszeitliche Farben, bis die Fotos ausgewertet sind
-    static func seasonal(month: Int) -> Swatch {
-        let hues: [Double] = [250, 285, 145, 340, 120, 35, 200, 215, 75, 50, 300, 25]
-        let lightness: [Double] = [0.80, 0.72, 0.84, 0.80, 0.86, 0.70, 0.84, 0.78, 0.84, 0.74, 0.70, 0.66]
-        let index = ((month % 12) + 12) % 12
-        return Swatch(l: lightness[index], c: 0.13, h: hues[index])
+    /// Ruhige Farbe, bis die Fotos eines Jahres ausgewertet sind
+    static func provisional(year: Int) -> Swatch {
+        // Der goldene Winkel legt aufeinanderfolgende Jahre weit auseinander.
+        Swatch(l: year % 2 == 0 ? 0.88 : 0.82, c: 0.05, h: (Double(year) * 137.508).truncatingRemainder(dividingBy: 360))
+    }
+
+    /// Farbton für den Monat an Stelle `index` von `count` eines aufgeklappten Jahres: dieselbe Farbe, nach unten etwas dunkler
+    static func shade(of year: Swatch, index: Int, count: Int) -> Swatch {
+        let t = count > 1 ? Double(index) / Double(count - 1) : 0
+        return Swatch(l: clamp(year.l + 0.055 - 0.085 * t, 0.68, 0.95), c: year.c * mix(0.55, 0.95, t), h: year.h)
     }
 }

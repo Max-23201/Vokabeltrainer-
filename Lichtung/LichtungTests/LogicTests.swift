@@ -26,10 +26,15 @@ final class StacksTests: XCTestCase {
             photo(date(2026, 11, 30, 23, 59)), photo(date(2026, 3, 29, 3, 30)), photo(date(2025, 12, 24)),
         ]
         let months = Stacks.months(items, calendar: utc)
-        XCTAssertEqual(months.map(\.label), ["DEZ 26", "NOV 26", "MÄR 26", "DEZ 25"])
+        XCTAssertEqual(months.map(\.label), ["DEZEMBER", "NOVEMBER", "MÄRZ", "DEZEMBER"])
         XCTAssertEqual(months.map(\.items.count), [2, 1, 1, 1])
         XCTAssertEqual(months.flatMap(\.items), items)
         XCTAssertEqual(months[0].name, "Dezember 2026")
+
+        let years = Stacks.years(months)
+        XCTAssertEqual(years.map(\.number), [2026, 2025])
+        XCTAssertEqual(years.map(\.months.count), [3, 1])
+        XCTAssertEqual(years.reduce(0) { $0 + $1.tally.count }, items.count)
     }
 
     func testAnDiesemTagFindetNurFruehereJahre() {
@@ -61,8 +66,9 @@ final class StacksTests: XCTestCase {
     func testAufnahmenOhneBrauchbaresDatumBekommenEinenEigenenStapel() {
         let items = [photo(date(2026, 12, 24)), photo(date(1904, 1, 1)), photo(.distantPast), photo(Date(timeIntervalSince1970: -62_167_219_200)), photo(Date(timeIntervalSince1970: -62_169_984_000))]
         let months = Stacks.months(items, calendar: utc)
-        XCTAssertEqual(months.map(\.label), ["DEZ 26", "JAN 04", "OHNE DATUM"])
+        XCTAssertEqual(months.map(\.label), ["DEZEMBER", "JANUAR", "OHNE DATUM"])
         XCTAssertEqual(months.flatMap(\.items), items)
+        XCTAssertEqual(Stacks.years(months).map(\.number), [2026, 1904], "Aufnahmen ohne Datum gehören zu keinem Jahr")
         XCTAssertEqual(Format.moment(.distantPast), "Ohne Datum")
         XCTAssertEqual(Stacks.today(items, now: date(2026, 1, 1), calendar: utc), [items[1]])
     }
@@ -188,6 +194,198 @@ final class LedgerTests: XCTestCase {
     }
 }
 
+/// Ein künstliches Motiv aus weichen Farbflächen. `shift` verschiebt den Bildausschnitt, `gain` ändert die Belichtung.
+private func scene(_ seed: Int, shift: Double = 0, gain: Double = 1, noise: Int = 0) -> [UInt8] {
+    var state = UInt64(seed) &* 0x9E37_79B9_7F4A_7C15 | 1
+    func random() -> Double {
+        state ^= state << 13
+        state ^= state >> 7
+        state ^= state << 17
+        return Double(state % 10_000) / 10_000
+    }
+    let blobs = (0..<7).map { _ in (x: random(), y: random(), size: 0.12 + random() * 0.25, color: SIMD3(random(), random(), random()) * 220) }
+    let ground = SIMD3(random(), random(), random()) * 160
+    var pixels: [UInt8] = []
+    for y in 0..<Fingerprint.rows {
+        for x in 0..<Fingerprint.columns {
+            let u = Double(x) / Double(Fingerprint.columns) + shift, v = Double(y) / Double(Fingerprint.rows) + shift / 2
+            var color = ground
+            for blob in blobs {
+                let d = ((u - blob.x) * (u - blob.x) + (v - blob.y) * (v - blob.y)).squareRoot()
+                color += (blob.color - color) * smooth(1.4 - d / blob.size)
+            }
+            for k in 0..<3 { pixels.append(UInt8(clamp(color[k] * gain + (noise > 0 ? random() * Double(noise) : 0), 0, 255))) }
+            pixels.append(255)
+        }
+    }
+    return pixels
+}
+
+final class DuplicatesTests: XCTestCase {
+    private var prints: [String: Fingerprint] = [:]
+
+    private func add(_ when: Date, _ rgba: [UInt8], mb: Double = 3, screenshot: Bool = false, shot: Shot? = nil) -> PhotoItem {
+        let item = photo(when, mb: mb, screenshot: screenshot)
+        prints[item.key] = Fingerprint(rgba: rgba)
+        prints[item.key]?.shot = shot
+        return item
+    }
+
+    private func clusters(_ items: [PhotoItem]) -> [[PhotoItem]] { Duplicates.clusters(items.sorted { $0.date > $1.date }, prints: prints) }
+
+    func testHundUndFamilieBleibenGetrennteGruppen() {
+        let start = date(2026, 10, 12, 15)
+        let dogs = (0..<10).map { add(start.addingTimeInterval(Double($0) * 6), scene(1, shift: Double($0 % 3) * 0.012, gain: 1 + Double($0 % 2) * 0.05)) }
+        let family = (0..<11).map { add(start.addingTimeInterval(90 + Double($0) * 5), scene(2, shift: Double($0 % 4) * 0.010)) }
+        let single = add(start.addingTimeInterval(300), scene(3))
+        let found = clusters(dogs + family + [single])
+        XCTAssertEqual(found.map { Set($0) }, [Set(family), Set(dogs)])
+    }
+
+    func testDieselbeSzeneAnEinemAnderenTagIstNichtDoppelt() {
+        let a = add(date(2026, 5, 1), scene(4)), b = add(date(2026, 5, 8), scene(4, shift: 0.03, gain: 1.05))
+        XCTAssertTrue(clusters([a, b]).isEmpty)
+    }
+
+    func testKopienWerdenUeberallGefunden() {
+        let original = add(date(2024, 5, 1), scene(5)), copy = add(date(2026, 8, 3), scene(5, noise: 2), mb: 0.2)
+        let others = (10..<40).map { add(date(2025, 1, 1).addingTimeInterval(Double($0) * 5000), scene($0)) }
+        XCTAssertEqual(clusters([original, copy] + others).map { Set($0) }, [[original, copy]])
+    }
+
+    func testBildschirmfotosUndEinfarbigesSindKeineKopien() {
+        let start = date(2026, 5, 1)
+        let first = add(start, scene(6), mb: 1, screenshot: true), similar = add(start.addingTimeInterval(20), scene(6, noise: 1), mb: 1.2, screenshot: true)
+        let same = add(start.addingTimeInterval(86400), scene(6), mb: 1, screenshot: true)
+        let flat = [UInt8](repeating: 90, count: Fingerprint.columns * Fingerprint.rows * 4)
+        let dark = add(date(2025, 1, 1), flat), alsoDark = add(date(2024, 1, 1), flat)
+        XCTAssertEqual(clusters([first, similar, same, dark, alsoDark]).map { Set($0) }, [[first, same]])
+    }
+
+    func testVieleVerschiedeneFotosErgebenKeineGruppe() {
+        let start = date(2026, 5, 1)
+        XCTAssertTrue(clusters((100..<400).map { add(start.addingTimeInterval(Double($0) * 20), scene($0)) }).isEmpty)
+    }
+
+    func testDasBesteFotoStehtVorn() {
+        let when = date(2026, 5, 1)
+        func best(_ shots: [Shot]) -> (Int, DuplicateGroup.Reason) {
+            let items = shots.enumerated().map { add(when.addingTimeInterval(Double($0)), scene(7), shot: $1) }
+            let ranked = Duplicates.rank(items, prints: prints)
+            XCTAssertEqual(Set(ranked.items), Set(items))
+            return (items.firstIndex(of: ranked.items[0])!, ranked.reason)
+        }
+        let sharp = best([Shot(sharpness: 4, side: 640), Shot(sharpness: 11, side: 640), Shot(sharpness: 7, side: 640)])
+        XCTAssertEqual(sharp.0, 1)
+        XCTAssertEqual(sharp.1, .sharpness)
+        // Alle schauen in die Kamera: Das zählt mehr als etwas Schärfe.
+        let faces = best([Shot(sharpness: 11, side: 640, faces: 4, faceScore: 0.4), Shot(sharpness: 9, side: 640, faces: 4, faceScore: 0.8)])
+        XCTAssertEqual(faces.0, 1)
+        XCTAssertEqual(faces.1, .faces)
+        XCTAssertEqual(best([Shot(sharpness: 9, side: 640, faces: 4, faceScore: 0.7), Shot(sharpness: 9, side: 640, faces: 3, faceScore: 0.75)]).0, 0, "Auf dem zweiten fehlt jemand")
+        XCTAssertEqual(best([Shot(sharpness: 2, side: 160), Shot(sharpness: 9, side: 640)]).1, .equal, "Verschieden große Fassungen lassen sich nicht vergleichen")
+        XCTAssertEqual(best([Shot(sharpness: .init(0), side: 640), Shot(sharpness: .init(0), side: 640)]).1, .equal)
+    }
+
+    func testFavoritenUndEigeneWahlBleiben() {
+        let when = date(2026, 5, 1)
+        var items = (0..<4).map { add(when.addingTimeInterval(Double(-$0)), scene(8), shot: Shot(sharpness: Float(10 - $0), side: 640)) }
+        let favorite = PhotoItem(id: "liebling", date: when.addingTimeInterval(-9), width: 3024, height: 4032, isFavorite: true, bytes: 1)
+        prints[favorite.key] = Fingerprint(rgba: scene(8))
+        items.append(favorite)
+        let group = Duplicates.group(items, prints: prints, choices: [:])
+        XCTAssertEqual(group.best, favorite)
+        XCTAssertEqual(group.doomed.count, 4)
+        let chosen = Duplicates.group(items, prints: prints, choices: [items[2].key: true, favorite.key: false])
+        XCTAssertEqual(chosen.kept, [items[2]])
+        XCTAssertEqual(chosen.doomed.count, 4)
+    }
+
+    func testBlickInDieKameraZaehlt() {
+        let looking = FaceLook(quality: 0.6, yaw: 0.05, pitch: 0, eyeOpening: 0.32, gaze: 0.03, area: 0.05)
+        var blinking = looking, turned = looking
+        blinking.eyeOpening = 0.08
+        turned.yaw = 0.8
+        XCTAssertGreaterThan(looking.score, blinking.score + 0.2)
+        XCTAssertGreaterThan(looking.score, turned.score + 0.15)
+        XCTAssertEqual(FaceLook.summary([looking, looking, FaceLook(area: 0.0002)]).count, 2, "Winzige Gesichter im Hintergrund zählen nicht")
+        XCTAssertEqual(FaceLook.summary([]).count, 0)
+    }
+
+    func testVerdichteteBeschreibungBehaeltDieAbstaende() throws {
+        var state: UInt64 = 88_172_645_463_325_252
+        func random() -> Float {
+            state ^= state << 13
+            state ^= state >> 7
+            state ^= state << 17
+            return Float(state % 2000) / 1000 - 1
+        }
+        func unit(_ v: [Float]) -> [Float] { let n = v.reduce(0) { $0 + $1 * $1 }.squareRoot(); return v.map { $0 / n } }
+        let base = unit((0..<768).map { _ in random() })
+        for strength in [Float(0.2), 0.5, 1, 3] {
+            let other = unit(zip(base, unit((0..<768).map { _ in random() })).map { $0 + $1 * strength })
+            let real = Double(zip(base, other).reduce(0) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }.squareRoot())
+            var a = try XCTUnwrap(Fingerprint(rgba: scene(1))), b = a
+            a.sketch = Fingerprint.sketch(of: base)
+            b.sketch = Fingerprint.sketch(of: other)
+            XCTAssertEqual(try XCTUnwrap(a.sketchDistance(to: b)), real, accuracy: max(0.05, real * 0.25))
+        }
+    }
+
+    func testFingerabdrueckeUeberlebenEinenNeustart() throws {
+        var all: [String: Fingerprint] = [:]
+        for i in 0..<50 {
+            var print = try XCTUnwrap(Fingerprint(rgba: scene(i)))
+            print.isSketched = i % 2 == 0
+            if i % 3 == 0 { print.sketch = (0..<Fingerprint.sketchLength).map { Int8($0 - 50) } }
+            if i % 4 == 0 { print.shot = Shot(sharpness: 3.5, side: 640, faces: 2, faceScore: 0.7) }
+            all[String(format: "%08d-0000-0000-0000-000000000000", i)] = print
+        }
+        let data = FingerprintFile.encode(all)
+        XCTAssertEqual(FingerprintFile.decode(data), all)
+        XCTAssertTrue(FingerprintFile.decode(data.dropLast(5)).isEmpty, "Eine beschädigte Datei wird verworfen")
+        XCTAssertTrue(FingerprintFile.decode(Data()).isEmpty)
+    }
+
+    func testRiesigeMediathekWirdZuegigVerglichen() {
+        let samples = (0..<300).map { Fingerprint(rgba: scene($0))! }, start = date(2026, 12, 1)
+        var items: [PhotoItem] = []
+        for i in 0..<23_000 {
+            let item = PhotoItem(id: "m\(i)", date: start.addingTimeInterval(Double(-i) * 40), width: 4032, height: 3024, bytes: 3_000_000)
+            var print = samples[(i / 3) % 300]
+            // Jede Gruppe aus drei Fotos bekommt ein eigenes Muster, damit sie nicht als Kopie einer anderen gilt.
+            print.hash = UInt64(i / 3) &* 0x9E37_79B9_7F4A_7C15
+            prints[item.key] = print
+            items.append(item)
+        }
+        let begin = Date()
+        let found = Duplicates.clusters(items, prints: prints)
+        let time = Date().timeIntervalSince(begin)
+        XCTAssertEqual(found.count, 7667)
+        XCTAssertLessThan(time, 12)
+        print("23.000 Fotos verglichen in \(time) s")
+    }
+
+    func testAehnlicheFotosDuerfenAlleBleiben() {
+        let a = photo(date(2026, 1, 3)), b = photo(date(2026, 1, 2)), c = photo(date(2026, 1, 1)), ledger = Ledger(url: nil)
+        ledger.separate([a, b])
+        XCTAssertTrue(ledger.areSeparate([a, b]))
+        XCTAssertFalse(ledger.areSeparate([a, b, c]), "Kommt ein neues Foto dazu, erscheint die Gruppe wieder")
+        ledger.recordDeletion(of: [a])
+        XCTAssertFalse(ledger.areSeparate([a, b]))
+    }
+
+    /// Entscheidungen aus Version 1.1 müssen lesbar bleiben.
+    func testAlteDateienBleibenLesbar() throws {
+        struct Old: Codable { var kept: Set<String>, marked: Set<String>, freedCount: Int, freedBytes: Int64 }
+        let data = try PropertyListEncoder().encode(Old(kept: ["a"], marked: ["b"], freedCount: 3, freedBytes: 9))
+        let state = try PropertyListDecoder().decode(Ledger.State.self, from: data)
+        XCTAssertEqual(state.kept, ["a"])
+        XCTAssertEqual(state.marked, ["b"])
+        XCTAssertNil(state.separate)
+    }
+}
+
 final class FormatTests: XCTestCase {
     func testGroessen() {
         XCTAssertEqual(Format.size(5_210_000), "5,2 MB")
@@ -264,7 +462,8 @@ final class PaletteTests: XCTestCase {
         XCTAssertEqual(reading.peaks.count, 1)
         XCTAssertEqual(reading.peaks[0].hue, 222, accuracy: 15)
         let color = Palette.strata([reading])[0]
-        XCTAssertGreaterThan(color.c, 0.09)
+        XCTAssertGreaterThan(color.c, 0.055)
+        XCTAssertLessThan(color.c, 0.12, "Die Farben sollen ruhig bleiben")
     }
 
     func testGrauBleibtGrau() {
@@ -276,19 +475,19 @@ final class PaletteTests: XCTestCase {
         let blue = Palette.read(rgba: pixels(Array(repeating: (40, 90, 200), count: 400)))
         let colors = Palette.strata(Array(repeating: blue, count: 24))
         XCTAssertEqual(colors.count, 24)
-        for (a, b) in zip(colors, colors.dropFirst()) { XCTAssertGreaterThan(a.distance(to: b), 0.05) }
+        for (a, b) in zip(colors, colors.dropFirst()) { XCTAssertGreaterThan(a.distance(to: b), 0.04) }
     }
 
     func testFortsetzungBeachtetDieFarbenDarueber() {
         let blue = Palette.read(rgba: pixels(Array(repeating: (40, 90, 200), count: 400)))
         let first = Palette.strata([blue, blue, blue])
         let next = Palette.strata([blue], above: first)
-        XCTAssertGreaterThan(next[0].distance(to: first[2]), 0.05)
+        XCTAssertGreaterThan(next[0].distance(to: first[2]), 0.04)
     }
 
     func testFarbenLiegenImFarbraumUndTragenSchwarzeSchrift() {
         for hue in stride(from: 0.0, to: 360, by: 5) {
-            let rgb = Swatch(l: 0.65, c: 0.19, h: hue).displayP3
+            let rgb = Swatch(l: 0.68, c: 0.12, h: hue).displayP3
             for v in [rgb.red, rgb.green, rgb.blue] { XCTAssertTrue((0...1).contains(v)) }
             func linear(_ v: Double) -> Double { v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4) }
             let luminance = 0.2290 * linear(rgb.red) + 0.6917 * linear(rgb.green) + 0.0793 * linear(rgb.blue)
@@ -312,7 +511,7 @@ final class StretchTypeTests: XCTestCase {
 
     func testSchriftFuelltJedesRechteckRandlos() {
         let sizes = [CGSize(width: 365, height: 90), CGSize(width: 365, height: 20), CGSize(width: 170, height: 48), CGSize(width: 365, height: 800)]
-        for text in ["DEZ 26", "MÄR 24", "LICHTUNG", "BLEIBT", "318", "MB"] {
+        for text in ["SEPTEMBER", "MÄRZ", "2026", "PLATZ", "BLEIBT", "318", "MB"] {
             for size in sizes {
                 let rect = CGRect(origin: CGPoint(x: 14, y: 30), size: size)
                 var low = CGPoint(x: 1e9, y: 1e9), high = CGPoint(x: -1e9, y: -1e9)
@@ -333,7 +532,7 @@ final class StretchTypeTests: XCTestCase {
     }
 
     func testAlleBeschriftungenSindVorhanden() {
-        let labels = Stacks.monthLabels + ["HEUTE", "NEU", "ZUFALL", "SCREENS", "VIDEOS", "GROSS", "OHNE DATUM", "MEHR FOTOS", "LICHTUNG", "WEG", "BLEIBT", "LÖSCHEN",
+        let labels = Stacks.monthLabels + ["HEUTE", "NEU", "ZUFALL", "SCREENS", "VIDEOS", "GROSS", "OHNE DATUM", "MEHR FOTOS", "PLATZ", "FÜR NEUES", "EXTRAS", "HILFE", "LINKS", "RECHTS", "DOPPELTE", "34 %", "48 GRUPPEN", "ALLES EINMALIG", "VERSTANDEN", "WEG", "BLEIBT", "LÖSCHEN",
                                           "WEITER", "LOS", "EINSTELLUNGEN", "MEHR", "0123456789", "1,2 GB", "318 MB", "1.204"]
         for character in labels.joined() { XCTAssertTrue(type.contains(character), "\(character) fehlt") }
     }

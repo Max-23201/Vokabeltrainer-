@@ -7,7 +7,7 @@ final class AblaufTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-demoGezeigt", "YES", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchArguments = ["-demoGezeigt", "YES", "-einfuehrungGezeigt", "YES", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
     }
 
     private func snap(_ name: String) {
@@ -36,18 +36,21 @@ final class AblaufTests: XCTestCase {
 
     private let allow = ["full", "voll", "alle"]
 
+    /// Linker der beiden Knöpfe am oberen Rand. Sein Wert nennt die Zahl der Aufnahmen.
+    private var home: XCUIElement { app.buttons["modus-wischen"].firstMatch }
+
     /// Startet die App bis zur Übersicht. Beim ersten Mal wird der Zugriff auf die Fotos erlaubt.
     private func enter() {
         app.launch()
-        let mark = app.otherElements["marke"].firstMatch, start = app.buttons["los"].firstMatch
+        let mark = home, start = app.buttons["los"].firstMatch
         let deadline = Date().addingTimeInterval(120)
         while Date() < deadline {
-            if mark.exists { return }
+            if mark.exists, total() > 0 { return }
             if start.exists {
                 pause(3)
                 start.tap()
                 answerPrompt(allow, retry: start)
-                XCTAssertTrue(mark.waitForExistence(timeout: 60), "Nach der Erlaubnis erscheint die Übersicht nicht")
+                waitForHome()
                 return
             }
             pause(0.5)
@@ -55,11 +58,45 @@ final class AblaufTests: XCTestCase {
         XCTFail("Die Übersicht erscheint nicht")
     }
 
-    /// Anzahl aus der Beschriftung „Lichtung, 60 Fotos, 188 MB“
-    private func total() -> Int {
-        let label = app.otherElements["marke"].firstMatch.label
-        let digits = label.components(separatedBy: ", ").dropFirst().first?.filter(\.isNumber) ?? ""
-        return Int(digits) ?? -1
+    private func waitForHome() {
+        let deadline = Date().addingTimeInterval(60)
+        while Date() < deadline {
+            if home.exists, total() > 0, app.buttons["extras"].firstMatch.exists { return }
+            pause(0.5)
+        }
+        XCTFail("Die Übersicht erscheint nicht")
+    }
+
+    private func number(in text: String?) -> Int { Int((text ?? "").filter(\.isNumber)) ?? -1 }
+
+    /// Anzahl aus dem Wert „71 Aufnahmen, 188 MB“
+    private func total() -> Int { number(in: (home.value as? String)?.components(separatedBy: ", ").first) }
+
+    /// Rollt so weit, dass ein Band ganz zu sehen und antippbar ist.
+    private func scroll(to element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element) fehlt", file: file, line: line)
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<12 {
+            let frame = element.frame
+            if frame.midY > screen.height * 0.22, frame.midY < screen.height * 0.80 { return }
+            let isBelow = frame.midY > screen.height * 0.5
+            let from = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: isBelow ? 0.72 : 0.35))
+            from.press(forDuration: 0.02, thenDragTo: from.withOffset(CGVector(dx: 0, dy: isBelow ? -200 : 200)), withVelocity: .default, thenHoldForDuration: 0.1)
+            pause(0.4)
+        }
+    }
+
+    /// Klappt die Extras auf und öffnet einen Stapel daraus.
+    private func openExtra(_ key: String) {
+        let extras = app.buttons["extras"].firstMatch, stack = app.buttons[key].firstMatch
+        if !stack.exists {
+            scroll(to: extras)
+            extras.tap()
+            pause(1)
+        }
+        scroll(to: stack)
+        stack.tap()
+        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 30), "Die Bühne öffnet sich nicht")
     }
 
     /// Anteil kräftig gefärbter Punkte in einem Ausschnitt des Bildschirms (Angaben von 0 bis 1)
@@ -81,7 +118,7 @@ final class AblaufTests: XCTestCase {
         return Double(strong.count) / Double(width * height)
     }
 
-    private func confirmDeletion() {
+    private func confirmDeletion(snapshot: String = "7-nachfrage") {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let names = ["Löschen", "Delete"]
         let deadline = Date().addingTimeInterval(45)
@@ -91,7 +128,7 @@ final class AblaufTests: XCTestCase {
                     let button = host.alerts.buttons[name].firstMatch
                     if button.exists {
                         pause(1)
-                        snap("7-nachfrage")
+                        snap(snapshot)
                         button.tap()
                         return
                     }
@@ -105,25 +142,35 @@ final class AblaufTests: XCTestCase {
 
     func testAblauf() {
         enter()
-        let mark = app.otherElements["marke"].firstMatch
         pause(6)
         snap("1-uebersicht")
-        XCTAssertGreaterThan(colorShare(in: CGRect(x: 0, y: 0.6, width: 1, height: 0.38)), 0.1, "Die Monate haben keine Farben")
+        XCTAssertGreaterThan(colorShare(in: CGRect(x: 0, y: 0.18, width: 1, height: 0.3)), 0.02, "Die Jahre haben keine Farben")
         let before = total()
         XCTAssertGreaterThan(before, 5, "Es sind keine Fotos in der Mediathek")
 
-        // Scrollen und zurück
-        app.swipeUp()
-        pause(1)
-        snap("2-gescrollt")
-        app.swipeDown()
-        app.swipeDown()
+        // Ein Jahr aufklappen, einen Monat öffnen und zurück
+        let year = app.buttons["jahr-2026"].firstMatch, month = app.buttons["monat-\(2026 * 12 + 9)"].firstMatch
+        XCTAssertFalse(month.exists, "Die Monate sind schon zu sehen, bevor das Jahr aufgeklappt ist")
+        scroll(to: year)
+        year.tap()
+        XCTAssertTrue(month.waitForExistence(timeout: 10), "Das Jahr klappt nicht auf")
         pause(1.5)
-
-        // Stapel „Neu“ öffnen
-        app.buttons["neu"].firstMatch.tap()
+        snap("2-jahr-offen")
+        scroll(to: month)
+        month.tap()
         let photo = app.images["foto"].firstMatch
         XCTAssertTrue(photo.waitForExistence(timeout: 30), "Die Bühne öffnet sich nicht")
+        pause(1.5)
+        app.buttons["zurueck"].tap()
+        XCTAssertTrue(year.waitForExistence(timeout: 30))
+        pause(1.5)
+        scroll(to: year)
+        year.tap()
+        pause(1.2)
+        XCTAssertFalse(month.exists, "Das Jahr klappt nicht zu")
+
+        // Stapel „Neu“ aus den Extras öffnen
+        openExtra("neu")
         pause(2)
         snap("3-buehne")
 
@@ -174,7 +221,7 @@ final class AblaufTests: XCTestCase {
         snap("8-finale")
         XCTAssertGreaterThan(colorShare(in: CGRect(x: 0, y: 0.1, width: 1, height: 0.45)), 0.002, "Der Staub hat nicht die Farben der Fotos")
         next.tap()
-        XCTAssertTrue(mark.waitForExistence(timeout: 30))
+        waitForHome()
         pause(2.5)
         snap("9-danach")
         XCTAssertEqual(total(), before - 3, "Es müssen genau die drei bestätigten Fotos fehlen")
@@ -183,8 +230,7 @@ final class AblaufTests: XCTestCase {
     func testVorgemerktesUeberlebtNeustart() {
         enter()
         pause(2)
-        app.buttons["zufall"].firstMatch.tap()
-        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 30))
+        openExtra("zufall")
         pause(1)
         app.buttons["weg"].tap()
         pause(1.5)
@@ -196,10 +242,7 @@ final class AblaufTests: XCTestCase {
     func testVideoImStapel() {
         enter()
         pause(2)
-        let videos = app.buttons["videos"].firstMatch
-        XCTAssertTrue(videos.waitForExistence(timeout: 30), "Der Stapel mit Videos fehlt")
-        videos.tap()
-        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 30))
+        openExtra("videos")
         pause(3)
         snap("v-video")
     }
@@ -216,8 +259,7 @@ final class AblaufTests: XCTestCase {
         snap("a-gescrollt")
         for _ in 0..<6 { app.swipeDown(velocity: .fast) }
         pause(2)
-        app.buttons["gross"].firstMatch.tap()
-        XCTAssertTrue(app.images["foto"].firstMatch.waitForExistence(timeout: 30), "Die Bühne öffnet sich nicht")
+        openExtra("gross")
         pause(1)
         app.buttons["weg"].tap()
         pause(2)
@@ -242,8 +284,138 @@ final class AblaufTests: XCTestCase {
         snap("0-willkommen")
         button.tap()
         answerPrompt(allow, snapshot: "0-zugriff")
-        XCTAssertTrue(app.otherElements["marke"].firstMatch.waitForExistence(timeout: 60), "Nach der Erlaubnis erscheint die Übersicht nicht")
+        waitForHome()
         XCTAssertGreaterThan(total(), 5)
+
+        // Die Einführung drängt sich nicht auf: Sie lässt sich mitmachen …
+        let yes = app.buttons["einfuehrung-ja"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 20), "Das Angebot fehlt")
+        pause(2)
+        snap("0-angebot")
+        yes.tap()
+        let title = app.staticTexts["einfuehrung-titel"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 20))
+        XCTAssertEqual(title.label, "Links ist weg.")
+        pause(1.6)
+        snap("0-einfuehrung-1")
+        let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+        middle.press(forDuration: 0.02, thenDragTo: middle.withOffset(CGVector(dx: -170, dy: 0)), withVelocity: .default, thenHoldForDuration: 0)
+        waitFor(title, "Rechts bleibt.")
+        pause(1)
+        snap("0-einfuehrung-2")
+        middle.press(forDuration: 0.02, thenDragTo: middle.withOffset(CGVector(dx: 170, dy: 0)), withVelocity: .default, thenHoldForDuration: 0)
+        waitFor(title, "Doppelte findet Lichtung.")
+        pause(1.2)
+        snap("0-einfuehrung-3")
+        pause(2)
+        app.buttons["verstanden"].tap()
+        waitForHome()
+        XCTAssertFalse(yes.exists, "Das Angebot erscheint ein zweites Mal")
+    }
+
+    private func waitFor(_ element: XCUIElement, _ label: String) {
+        let match = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [match], timeout: 15), .completed, "„\(label)“ erscheint nicht")
+    }
+
+    /// … oder ablehnen, und mittendrin überspringen.
+    func testEinfuehrungAblehnenUndUeberspringen() {
+        app.launchArguments.replaceSubrange(2..<4, with: ["-einfuehrungGezeigt", "NO"])
+        enter()
+        let no = app.buttons["einfuehrung-nein"].firstMatch
+        XCTAssertTrue(no.waitForExistence(timeout: 30), "Das Angebot fehlt")
+        pause(2)
+        no.tap()
+        pause(1)
+        XCTAssertFalse(no.exists, "Das Angebot bleibt nach „Nein danke“ stehen")
+        let extras = app.buttons["extras"].firstMatch, help = app.buttons["hilfe"].firstMatch
+        scroll(to: extras)
+        extras.tap()
+        pause(1)
+        scroll(to: help)
+        snap("0-extras")
+        help.tap()
+        let skip = app.buttons["ueberspringen"].firstMatch
+        XCTAssertTrue(skip.waitForExistence(timeout: 20), "Überspringen fehlt")
+        pause(1)
+        skip.tap()
+        waitForHome()
+    }
+
+    /// Doppelte finden, vergleichen, eine Gruppe einzeln aufräumen, dann alle auf einmal
+    func testDoppelte() {
+        enter()
+        pause(1)
+        let before = total()
+        app.buttons["modus-doppelte"].firstMatch.tap()
+        let state = app.staticTexts["doppelte-stand"].firstMatch
+        XCTAssertTrue(state.waitForExistence(timeout: 20), "Die Ansicht mit den Doppelten fehlt")
+        pause(1)
+        snap("d-1-suche")
+        let deadline = Date().addingTimeInterval(200)
+        while Date() < deadline, !state.label.contains("zu viel") { pause(1) }
+        pause(1.5)
+        snap("d-2-gruppen")
+        XCTAssertTrue(state.label.contains("zu viel"), "Keine Doppelten gefunden: \(state.label)")
+        let groups = number(in: state.label.components(separatedBy: ", ").first)
+        XCTAssertGreaterThanOrEqual(groups, 3, "Die beiden Serien und die Kopie fehlen: \(state.label)")
+
+        // Vergleichen: blättern, anders entscheiden, zurück zum Vorschlag
+        app.buttons["gruppe-0-vergleichen"].firstMatch.tap()
+        let info = app.staticTexts["vergleich-info"].firstMatch
+        XCTAssertTrue(info.waitForExistence(timeout: 20), "Der Vergleich öffnet sich nicht")
+        pause(1.5)
+        snap("d-3-vergleich")
+        XCTAssertTrue(info.label.hasPrefix("Vorschlag"), "Zuerst muss das beste Foto erscheinen: \(info.label)")
+        app.cells["vergleich-klein-1"].firstMatch.tap()
+        pause(1.2)
+        app.buttons["vergleich-bleibt"].firstMatch.tap()
+        pause(0.8)
+        XCTAssertEqual(app.cells["vergleich-klein-1"].firstMatch.value as? String, "bleibt")
+        app.buttons["vergleich-weg"].firstMatch.tap()
+        pause(0.8)
+        XCTAssertEqual(app.cells["vergleich-klein-1"].firstMatch.value as? String, "wird gelöscht")
+        snap("d-4-vergleich-weg")
+        app.buttons["vergleich-zurueck"].firstMatch.tap()
+        pause(1.5)
+
+        // Nur diese eine Gruppe löschen
+        let single = app.buttons["gruppe-0-loeschen"].firstMatch
+        XCTAssertTrue(single.waitForExistence(timeout: 20))
+        let few = number(in: single.label.components(separatedBy: " ").first)
+        XCTAssertGreaterThan(few, 0, "Der Knopf nennt keine Zahl: \(single.label)")
+        single.tap()
+        confirmDeletion(snapshot: "d-5-nachfrage")
+        pause(0.9)
+        snap("d-6-zerfaellt")
+        pause(2.5)
+        snap("d-7-danach")
+        XCTAssertEqual(total(), before - few, "Es darf nur diese eine Gruppe aufgeräumt sein")
+        XCTAssertEqual(number(in: state.label.components(separatedBy: ", ").first), groups - 1)
+
+        // Den Rest auf einmal
+        let all = app.buttons["alle-doppelten"].firstMatch
+        XCTAssertTrue(all.waitForExistence(timeout: 20))
+        let rest = number(in: all.label.components(separatedBy: " Foto").first)
+        all.tap()
+        confirmDeletion(snapshot: "d-8-nachfrage-alle")
+        let next = app.buttons["weiter"].firstMatch
+        XCTAssertTrue(next.waitForExistence(timeout: 40), "Das Finale erscheint nicht")
+        pause(4)
+        snap("d-9-finale")
+        next.tap()
+        XCTAssertTrue(state.waitForExistence(timeout: 30))
+        pause(2)
+        snap("d-10-alles-einmalig")
+        XCTAssertEqual(total(), before - few - rest)
+        XCTAssertGreaterThanOrEqual(few + rest, 9, "Fünf aus der ersten Serie, drei aus der zweiten und eine Kopie sind zu viel")
+        XCTAssertTrue(state.label.contains("Keine doppelten"), state.label)
+
+        // Zurück zum Wischen
+        home.tap()
+        XCTAssertTrue(app.buttons["jahr-2024"].firstMatch.waitForExistence(timeout: 20), "Vom Pool muss ein Foto übrig bleiben")
+        pause(1.5)
+        snap("d-11-wieder-wischen")
     }
 
     /// Ohne Erlaubnis erklärt die App, wo man sie nachholt.

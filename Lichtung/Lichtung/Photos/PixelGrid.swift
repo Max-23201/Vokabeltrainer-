@@ -49,7 +49,7 @@ struct PixelGrid: Sendable {
         return result
     }
 
-    private static func thumbnail(of asset: PHAsset) -> UIImage? {
+    static func thumbnail(of asset: PHAsset) -> UIImage? {
         // Riesige Panoramen und Rohdaten nicht eigens laden: Hier geht es nur um ein paar Farben.
         guard asset.mediaType == .image, asset.pixelWidth * asset.pixelHeight < 30_000_000 else { return nil }
         let options = PHImageRequestOptions()

@@ -1,0 +1,98 @@
+name: Lichtung Probe mit Bildern
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['Lichtung/Lichtung/**', 'Lichtung/LichtungUITests/**', '.github/workflows/lichtung-probe.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: doppelte, tests: 'testDoppelte', os: macos-15 }
+          - { name: start, tests: 'testWillkommen testEinfuehrungAblehnenUndUeberspringen testAblauf', os: macos-26 }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Xcode wählen
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+      - name: Simulator starten
+        run: |
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; print([r['identifier'] for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and 'iOS' in r['name']][-1])")
+          ID=$(xcrun simctl create Lichtung "iPhone 17 Pro" "$RT")
+          echo "UDID=$ID" >> "$GITHUB_ENV"
+          (xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b) > /dev/null 2>&1 &
+      - name: Kompilieren
+        run: |
+          xcodebuild build-for-testing -project Lichtung/Lichtung.xcodeproj -scheme Lichtung \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO > bau.log 2>&1 || FEHLER=1
+          python3 - <<'PY'
+          import re
+          z = sorted({re.sub(r'^.*/Lichtung/', '', l.strip()) for l in open('bau.log', errors='replace') if re.search(r'\.swift:\d+.*(error|warning):', l)})
+          for art in ('error', 'warning'):
+              treffer = [l for l in z if f'{art}:' in l]
+              for n in range(0, min(len(treffer), 60), 15): print(f'::notice title=Bau {art} {n}::' + '%0A'.join(treffer[n:n + 15])[:3900])
+          PY
+          exit ${FEHLER:-0}
+      - name: Mediathek füllen
+        run: |
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl addmedia "$UDID" Lichtung/Testmedien/fotos/*.jpg Lichtung/Testmedien/*.mp4
+      - name: Testen
+        run: |
+          for t in ${{ matrix.tests }}; do
+            xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build -destination "id=$UDID" -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -only-testing:LichtungUITests/AblaufTests/$t -resultBundlePath $t.xcresult > $t.log 2>&1 || FEHLER=1
+          done
+          exit ${FEHLER:-0}
+      - name: Ergebnis
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, glob, json, os, re, subprocess
+          from concurrent.futures import ThreadPoolExecutor
+          repo = os.environ['GITHUB_REPOSITORY']
+          def blob(path):
+              p = path + '.json'
+              json.dump({'content': base64.b64encode(open(path, 'rb').read()).decode(), 'encoding': 'base64'}, open(p, 'w'))
+              return subprocess.run(['gh', 'api', f'repos/{repo}/git/blobs', '--input', p, '--jq', '.sha'], capture_output=True, text=True).stdout.strip()
+          jobs = []
+          for r in sorted(glob.glob('*.xcresult')):
+              t = r[:-9]
+              z = [l.strip()[-420:] for l in open(t + '.log', errors='replace') if re.search(r"Test [Cc]ase .*(passed|failed|skipped)|error:|Fatal error|crashed|Restarting", l) and 'ImageManager' not in l]
+              print(f'::notice title={t}::' + '%0A'.join(z)[:3800].replace('\r', ''))
+              subprocess.run(f'xcrun xcresulttool export attachments --path {r} --output-path anhaenge-{t}', shell=True)
+              if not os.path.exists(f'anhaenge-{t}/manifest.json'): continue
+              for test in json.load(open(f'anhaenge-{t}/manifest.json')):
+                  for a in test['attachments']:
+                      if not a['exportedFileName'].endswith('.png'): continue
+                      name = re.sub(r'_\d+_[0-9A-F-]{36}', '', a['suggestedHumanReadableName'])
+                      ziel = f'{t}-{name}.jpg'
+                      subprocess.run(['sips', '-Z', '1311', '-s', 'format', 'jpeg', f'anhaenge-{t}/' + a['exportedFileName'], '--out', ziel], capture_output=True)
+                      jobs.append((name, ziel))
+              jobs.append((t + '.log', t + '.log'))
+          text = []
+          for p in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/*Lichtung*.ips')))[:3]:
+              try:
+                  d = json.loads(open(p).read().split('\n', 1)[1])
+                  t = d['threads'][d.get('faultingThread', 0)]
+                  text.append(f"{d.get('exception')} {d.get('termination')} {d.get('asi')}")
+                  text += [f"   {b.get('symbol')} {b.get('sourceFile', '')}:{b.get('sourceLine', '')}" for b in t['frames'][:22]]
+              except Exception as e: text.append(repr(e))
+          print('::notice title=Absturz::' + ('%0A'.join(text)[:3800] or 'keine Absturzberichte'))
+          with ThreadPoolExecutor(6) as pool: shas = list(pool.map(lambda j: blob(j[1]), jobs))
+          print('::notice title=Bilder::' + '%0A'.join(f'{j[0]} {s}' for j, s in zip(jobs, shas)))
+          PY

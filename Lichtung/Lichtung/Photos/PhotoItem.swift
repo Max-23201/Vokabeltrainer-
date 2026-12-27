@@ -58,6 +58,10 @@ struct Tally: Equatable {
     var videos = 0
     var open = 0
     var bytes: Int64 = 0
+
+    static func + (a: Tally, b: Tally) -> Tally {
+        Tally(count: a.count + b.count, videos: a.videos + b.videos, open: a.open + b.open, bytes: a.bytes + b.bytes)
+    }
 }
 
 extension Collection where Element == PhotoItem {

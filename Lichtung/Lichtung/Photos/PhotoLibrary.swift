@@ -9,6 +9,7 @@ final class PhotoLibrary {
     /// alle Aufnahmen, neueste zuerst
     private(set) var items: [PhotoItem] = []
     private(set) var months: [Stack] = []
+    private(set) var years: [Year] = []
     private(set) var specials: [Stack] = []
     let ledger = Ledger(url: Ledger.defaultURL)
 
@@ -16,15 +17,17 @@ final class PhotoLibrary {
     var onUpdate: (() -> Void)?
     /// Außerhalb der App wurde etwas an der Mediathek geändert.
     var onExternalChange: (() -> Void)?
+    /// Farben und Größen sind bestimmt, das iPhone hat wieder Luft.
+    var onSettled: (() -> Void)?
 
-    private var index = AssetIndex()
+    private(set) var index = AssetIndex()
     private let manager = PHCachingImageManager()
     private let facts = PhotoFacts()
     private let crashGuard = CrashGuard()
     private var watcher: LibraryWatcher?
     private var loading: Task<Void, Never>?
     private var analysis: Task<Void, Never>?
-    /// Monate, von denen sich in dieser Sitzung keine Farbe lesen ließ
+    /// Jahre, von denen sich in dieser Sitzung keine Farbe lesen ließ
     private var colorless = Set<Int>()
     private var lastLoad = 0.0
     /// Mindestabstand zwischen zwei Ladevorgängen, die von außen angestoßen werden. Wächst mit der Größe der Mediathek.
@@ -138,10 +141,15 @@ final class PhotoLibrary {
     /// Bildet die Stapel neu. Bereits gewählte Farben bleiben.
     func regroup() {
         months = Stacks.months(items)
-        for stack in months { if case .month(let key) = stack.kind, let known = facts.colors[key] { stack.color = known } }
+        years = Stacks.years(months)
+        paint()
         specials = Stacks.special(items, now: Date())
         lastUpdate = CACurrentMediaTime()
         onUpdate?()
+    }
+
+    private func paint() {
+        for index in years.indices { years[index].color = facts.colors[years[index].number] ?? Palette.provisional(year: years[index].number) }
     }
 
     /// Meldet Fortschritte gebündelt, höchstens etwa einmal pro Sekunde.
@@ -205,6 +213,7 @@ final class PhotoLibrary {
             guard !Task.isCancelled else { return crashGuard.abandon("groessen") }
             crashGuard.end("groessen")
         }
+        onSettled?()
     }
 
     private struct ColorJob: Sendable {
@@ -213,17 +222,16 @@ final class PhotoLibrary {
     }
 
     private func findColors() async {
-        let batch = 8
+        let batch = 4
         var position = 0
-        while position < months.count {
-            let part = months[position...].prefix(batch), above = months[..<position].suffix(2).compactMap(\.color)
+        while position < years.count {
+            let part = years[position...].prefix(batch), above = years[..<position].suffix(2).map(\.color)
             position += batch
-            let jobs = part.map { stack -> ColorJob in
-                guard case .month(let key) = stack.kind else { return ColorJob(key: 0, ids: []) }
-                let step = max(1, stack.items.count / 14)
-                return ColorJob(key: key, ids: stride(from: 0, to: stack.items.count, by: step).prefix(14).map { stack.items[$0].id })
+            let jobs = part.map { year -> ColorJob in
+                let items = year.months.flatMap(\.items), step = max(1, items.count / 28)
+                return ColorJob(key: year.number, ids: stride(from: 0, to: items.count, by: step).prefix(28).map { items[$0].id })
             }
-            guard jobs.contains(where: { !$0.ids.isEmpty && facts.colors[$0.key] == nil && !colorless.contains($0.key) }) else { continue }
+            guard jobs.contains(where: { facts.colors[$0.key] == nil && !colorless.contains($0.key) }) else { continue }
 
             let index = self.index
             let readings = await Task.detached(priority: .utility) {
@@ -236,11 +244,11 @@ final class PhotoLibrary {
             }.value
             guard !Task.isCancelled else { return }
             let colors = Palette.strata(readings.map { $0 ?? Palette.Reading(peaks: [], colorfulness: 0) }, above: above)
-            for (number, job) in jobs.enumerated() where !job.ids.isEmpty && facts.colors[job.key] == nil {
-                // Liegen von einem Monat noch keine Bilder auf dem iPhone, behält er vorerst die Farbe seiner Jahreszeit.
+            for (number, job) in jobs.enumerated() where facts.colors[job.key] == nil {
+                // Liegen von einem Jahr noch keine Bilder auf dem iPhone, behält es vorerst seine vorläufige Farbe.
                 if readings[number] == nil { colorless.insert(job.key) } else { facts.colors[job.key] = colors[number] }
             }
-            for stack in months { if case .month(let key) = stack.kind, let known = facts.colors[key] { stack.color = known } }
+            paint()
             facts.save()
             announce()
         }
@@ -448,7 +456,8 @@ final class PhotoFacts {
         url = folder.appendingPathComponent("fakten.plist")
         if let data = try? Data(contentsOf: url), let file = try? PropertyListDecoder().decode(File.self, from: data) {
             sizes = file.sizes
-            colors = file.colors
+            // Bis Version 1.1 standen hier Farben für einzelne Monate.
+            colors = file.colors.filter { $0.key < 10_000 }
         }
     }
 

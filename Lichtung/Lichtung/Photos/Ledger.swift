@@ -7,6 +7,8 @@ final class Ledger {
         var marked: Set<String> = []
         var freedCount = 0
         var freedBytes: Int64 = 0
+        /// Fotos, die sich ähneln und trotzdem alle bleiben sollen. Fehlt in Dateien älterer Versionen.
+        var separate: Set<String>?
     }
 
     private(set) var state: State
@@ -47,6 +49,17 @@ final class Ledger {
         scheduleSave()
     }
 
+    /// Diese ähnlichen Fotos sollen alle bleiben und nicht mehr als doppelt gelten.
+    func separate(_ items: [PhotoItem]) {
+        state.separate = (state.separate ?? []).union(items.map(\.key))
+        save()
+    }
+
+    func areSeparate(_ items: [PhotoItem]) -> Bool {
+        guard let separate = state.separate, !separate.isEmpty else { return false }
+        return items.allSatisfy { separate.contains($0.key) }
+    }
+
     /// Überträgt gespeicherte Entscheidungen auf frisch geladene Fotos und vergisst, was es nicht mehr gibt.
     /// Bei eingeschränktem Zugriff bleibt alles gespeichert, weil fehlende Fotos dann nur ausgeblendet sein können.
     func apply(to items: [PhotoItem], prune: Bool) {
@@ -54,14 +67,18 @@ final class Ledger {
         guard prune, !items.isEmpty else { return }
         let known = Set(items.map(\.key))
         let kept = state.kept.intersection(known), marked = state.marked.intersection(known)
-        guard kept.count != state.kept.count || marked.count != state.marked.count else { return }
+        guard kept.count != state.kept.count || marked.count != state.marked.count || state.separate?.isSubset(of: known) == false else { return }
         state.kept = kept
         state.marked = marked
+        state.separate = state.separate?.intersection(known)
         scheduleSave()
     }
 
     func recordDeletion(of items: [PhotoItem]) {
-        for item in items { state.marked.remove(item.key) }
+        for item in items {
+            state.marked.remove(item.key)
+            state.separate?.remove(item.key)
+        }
         state.freedCount += items.count
         state.freedBytes += items.totalBytes
         save()

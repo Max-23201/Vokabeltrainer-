@@ -1,6 +1,6 @@
 import UIKit
 
-/// Erster Start: Staub im Licht sammelt sich zum Namen der App.
+/// Erster Start: Staub im Licht sammelt sich zu einem kurzen Spruch.
 final class WelcomeView: UIView {
     enum Mode { case first, denied, empty }
 
@@ -35,9 +35,9 @@ final class WelcomeView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
-    private var nameLines: [(text: String, rect: CGRect)] {
+    private var phrase: [(text: String, rect: CGRect)] {
         let top = safeAreaInsets.top + 18, height = bounds.height * 0.21, width = bounds.width - 36
-        return [("LICH", CGRect(x: 18, y: top, width: width, height: height)), ("TUNG", CGRect(x: 18, y: top + height + 12, width: width, height: height))]
+        return [("PLATZ", CGRect(x: 18, y: top, width: width, height: height)), ("FÜR NEUES", CGRect(x: 18, y: top + height + 12, width: width, height: height))]
     }
 
     override func layoutSubviews() {
@@ -46,7 +46,7 @@ final class WelcomeView: UIView {
         button.bounds.size = CGSize(width: bounds.width, height: bar)
         button.center = CGPoint(x: bounds.midX, y: bounds.height - bar / 2)
         let width = min(bounds.width - 36, 440)
-        var y = nameLines[1].rect.maxY + 30
+        var y = phrase[1].rect.maxY + 30
         for (label, space) in [(headline, 10.0), (detail, 0.0)] {
             let size = label.sizeThatFits(CGSize(width: width, height: 500))
             label.bounds.size = CGSize(width: width, height: size.height)
@@ -60,7 +60,7 @@ final class WelcomeView: UIView {
         switch mode {
         case .first:
             headline.text = "Rechts bleibt.\nLinks ist weg."
-            detail.text = "Wische dich durch deine Fotos. Gelöscht wird erst, wenn du es am Ende bestätigst."
+            detail.text = "Lichtung räumt mit dir deine Fotos auf. Gelöscht wird erst, wenn du es am Ende bestätigst."
             button.title = "LOS"
             button.leading = "Zugriff auf deine Fotos erlauben"
         case .denied:
@@ -95,15 +95,15 @@ final class WelcomeView: UIView {
     private func gather(with renderer: DustRenderer?) {
         swarm = nil
         guard let renderer, bounds.width > 0 else { return }
-        // Warmes Weiß mit wenigen farbigen Körnern, wie Staub in einem Sonnenstrahl
-        let accents: [SIMD3<Float>] = [SIMD3(1, 0.33, 0.19), SIMD3(0.30, 0.68, 1), SIMD3(1, 0.77, 0.30), SIMD3(0.62, 0.48, 0.96), SIMD3(0.20, 0.80, 0.86)]
+        // Warmes Weiß, wie Staub in einem Sonnenstrahl. Nur vereinzelt leuchtet ein Korn in den Farben von WEG und BLEIBT.
+        let accents: [SIMD3<Float>] = [SIMD3(1, 0.40, 0.25), SIMD3(1, 0.80, 0.42)]
         let source = GrainSwarm.Source(frame: bounds.insetBy(dx: -40, dy: -40)) { u, v in
             let pick = Double.random(in: 0...1)
-            if pick < 0.16 { return accents.randomElement() ?? .one }
+            if pick < 0.05 { return accents.randomElement() ?? .one }
             let warm = Float(0.78 + 0.22 * pick)
             return SIMD3(warm, warm * 0.965, warm * 0.86)
         }
-        swarm = GrainSwarm.make(renderer: renderer, size: bounds.size, lines: nameLines, sources: [source], darkens: false)
+        swarm = GrainSwarm.make(renderer: renderer, size: bounds.size, lines: phrase, sources: [source], darkens: false)
     }
 
     func stop() {
