@@ -144,11 +144,11 @@ enum Palette {
             return [Option(color: Swatch(l: 0.87, c: 0.018, h: 80), score: 0), Option(color: Swatch(l: 0.79, c: 0.018, h: 80), score: -0.1)]
         }
         return reading.peaks.flatMap { peak -> [Option] in
-            let l = clamp((peak.lightness * 0.45 + 0.42) * 0.4 + cuspLightness(peak.hue) * 0.3 + 0.27, 0.76, 0.89)
-            let c = clamp(0.045 + 0.45 * peak.chroma, 0.06, 0.11)
+            let l = clamp((peak.lightness * 0.45 + 0.42) * 0.4 + cuspLightness(peak.hue) * 0.3 + 0.27, 0.80, 0.89)
+            let c = clamp(0.035 + 0.36 * peak.chroma, 0.045, 0.082)
             let score = peak.weight * (0.35 + 5 * peak.chroma)
             return [(0.0, 0.0), (0.06, 0.10), (-0.06, 0.14)].map { shift, cost in
-                Option(color: Swatch(l: clamp(l + shift, 0.70, 0.92), c: shift > 0 ? c * 0.82 : c, h: peak.hue), score: score - cost)
+                Option(color: Swatch(l: clamp(l + shift, 0.755, 0.93), c: shift > 0 ? c * 0.82 : c, h: peak.hue), score: score - cost)
             }
         }
     }

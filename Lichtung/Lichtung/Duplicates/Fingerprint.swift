@@ -128,6 +128,8 @@ struct Shot: Equatable, Sendable {
     var faces: UInt8 = 0
     /// Wie gut die Gesichter getroffen sind, 0 bis 1
     var faceScore: Float = 0
+    /// Stärke feiner Kanten in den Gesichtern. Scharfer Hintergrund hilft nicht, wenn die Leute verwackelt sind.
+    var faceSharpness: Float = 0
 }
 
 /// Ein Gesicht, wie es die Bildanalyse von iOS beschreibt
@@ -143,13 +145,15 @@ struct FaceLook {
     var gaze: Double?
     /// Fläche im Bild, 0 bis 1
     var area = 0.0
+    /// Lage im Bild als Anteil von Breite und Höhe, gemessen von unten links
+    var frame = CGRect.zero
 
     /// Hoch, wenn die Person in die Kamera schaut und die Augen offen sind
     var score: Double {
         let facing = (1 - smooth(abs(yaw) / 0.9)) * (1 - 0.6 * smooth(abs(pitch) / 0.8))
         let open = eyeOpening.map { smooth(($0 - 0.10) / 0.16) } ?? 0.6
         let looking = gaze.map { 1 - smooth((abs($0) - 0.05) / 0.22) } ?? 0.6
-        return clamp(0.35 * clamp(quality) + 0.25 * facing + 0.28 * open + 0.12 * looking)
+        return clamp(0.20 * clamp(quality) + 0.30 * facing + 0.35 * open + 0.15 * looking)
     }
 
     /// Vermisst ein Auge anhand seines Umrisses. Die Lage des Kopfes spielt dabei keine Rolle.
@@ -184,7 +188,7 @@ struct FaceLook {
 enum FingerprintFile {
     private static let magic: [UInt8] = Array("LFA1".utf8)
     private static let keyLength = 36
-    private static let recordLength = keyLength + 8 + Fingerprint.layoutLength + 2 + Fingerprint.sketchLength + 11
+    private static let recordLength = keyLength + 8 + Fingerprint.layoutLength + 2 + Fingerprint.sketchLength + 15
 
     static func encode(_ prints: [String: Fingerprint]) -> Data {
         var bytes = magic
@@ -204,6 +208,7 @@ enum FingerprintFile {
             append(shot.side, to: &bytes)
             bytes.append(shot.faces)
             append(shot.faceScore.bitPattern, to: &bytes)
+            append(shot.faceSharpness.bitPattern, to: &bytes)
         }
         return Data(bytes)
     }
@@ -229,9 +234,9 @@ enum FingerprintFile {
             print.isSketched = flags & 1 != 0
             if flags & 2 != 0 { print.sketch = sketch.map { Int8(bitPattern: $0) } }
             let sharpness = Float(bitPattern: UInt32(number(4))), side = UInt16(number(2)), faces = UInt8(number(1))
-            let faceScore = Float(bitPattern: UInt32(number(4)))
-            if flags & 4 != 0, sharpness.isFinite, faceScore.isFinite {
-                print.shot = Shot(sharpness: sharpness, side: side, faces: faces, faceScore: faceScore)
+            let faceScore = Float(bitPattern: UInt32(number(4))), faceSharpness = Float(bitPattern: UInt32(number(4)))
+            if flags & 4 != 0, sharpness.isFinite, faceScore.isFinite, faceSharpness.isFinite {
+                print.shot = Shot(sharpness: sharpness, side: side, faces: faces, faceScore: faceScore, faceSharpness: faceSharpness)
             }
             result[key] = print
         }

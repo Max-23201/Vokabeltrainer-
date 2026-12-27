@@ -276,6 +276,7 @@ final class AblaufTests: XCTestCase {
 
     /// Der erste Start: Die App stellt sich vor, fragt nach den Fotos und zeigt sie dann.
     func testWillkommen() {
+        app.launchArguments.replaceSubrange(2..<4, with: ["-einfuehrungGezeigt", "NO"])
         app.resetAuthorizationStatus(for: .photos)
         app.launch()
         let button = app.buttons["los"].firstMatch

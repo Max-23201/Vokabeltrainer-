@@ -122,7 +122,7 @@ final class RootViewController: UIViewController {
         pending.bounds.size = CGSize(width: view.bounds.width, height: bar)
         pending.center = CGPoint(x: view.bounds.midX, y: view.bounds.height - bar / 2)
         toast.maxWidth = view.bounds.width - 40
-        toast.top = view.safeAreaInsets.top + 8
+        toast.bottom = view.bounds.height - bar - 12
         layoutOffer()
         if screen == .launching, view.bounds.width > 0, view.window != nil { begin() }
     }
@@ -826,12 +826,13 @@ final class RootViewController: UIViewController {
     }
 }
 
-/// Kurze Meldung am oberen Rand
+/// Kurze Meldung über dem unteren Balken
 private final class ToastLabel: UIView {
     var maxWidth: CGFloat = 300
-    var top: CGFloat = 60
+    var bottom: CGFloat = 600
     private let label = UILabel()
     private var generation = 0
+    private static var lowered: CGAffineTransform { Motion.isReduced ? .identity : CGAffineTransform(translationX: 0, y: 24).scaledBy(x: 0.9, y: 0.9) }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -853,17 +854,24 @@ private final class ToastLabel: UIView {
         label.text = text
         let size = label.sizeThatFits(CGSize(width: maxWidth - 36, height: 60))
         bounds.size = CGSize(width: min(maxWidth, size.width + 36), height: size.height + 22)
-        center = CGPoint(x: host.bounds.midX, y: top + bounds.height / 2)
+        center = CGPoint(x: host.bounds.midX, y: bottom - bounds.height / 2)
         label.frame = bounds.insetBy(dx: 18, dy: 11)
         layer.cornerRadius = bounds.height / 2
-        isHidden = false
-        transform = CGAffineTransform(translationX: 0, y: -top - bounds.height - 10)
-        UIView.animate(springDuration: 0.55, bounce: 0.25) { self.transform = .identity }
+        if isHidden {
+            isHidden = false
+            alpha = 0
+            transform = Self.lowered
+        }
+        UIView.animate(springDuration: 0.5, bounce: Motion.isReduced ? 0 : 0.25) {
+            self.alpha = 1
+            self.transform = .identity
+        }
         UIAccessibility.post(notification: .announcement, argument: text)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) { [weak self] in
             guard let self, self.generation == current else { return }
-            UIView.animate(springDuration: 0.45, bounce: 0) {
-                self.transform = CGAffineTransform(translationX: 0, y: -self.top - self.bounds.height - 10)
+            UIView.animate(springDuration: 0.4, bounce: 0) {
+                self.alpha = 0
+                self.transform = Self.lowered
             } completion: { _ in
                 if self.generation == current { self.isHidden = true }
             }

@@ -260,8 +260,10 @@ final class CompareView: UIView {
         style(keepButton, "Bleibt", symbol: "checkmark", color: isKept ? Theme.light : quiet, text: isKept ? Theme.ink : .white, isOn: isKept)
         style(dropButton, "Weg", symbol: nil, color: isKept ? quiet : Theme.gone, text: isKept ? .white : Theme.ink, isOn: !isKept)
         let isOnly = isKept && group?.kept.count == 1
-        style(onlyButton, "Nur dieses behalten", symbol: nil, color: quiet, text: .white, isOn: false)
-        onlyButton.isEnabled = !isOnly
+        style(onlyButton, "Nur dieses behalten", symbol: nil, color: quiet, text: .white.withAlphaComponent(isOnly ? 0.45 : 1), isOn: false)
+        // Kein `isEnabled`: iOS würde die Beschriftung fast unsichtbar machen.
+        onlyButton.isUserInteractionEnabled = !isOnly
+        if isOnly { onlyButton.accessibilityTraits.insert(.notEnabled) }
         for case let cell as ThumbCell in strip.visibleCells { refresh(cell, animated: animated) }
         updateDelete(animated: animated)
     }

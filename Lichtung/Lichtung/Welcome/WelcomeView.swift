@@ -36,8 +36,9 @@ final class WelcomeView: UIView {
     required init?(coder: NSCoder) { fatalError() }
 
     private var phrase: [(text: String, rect: CGRect)] {
-        let top = safeAreaInsets.top + 18, height = bounds.height * 0.21, width = bounds.width - 36
-        return [("PLATZ", CGRect(x: 18, y: top, width: width, height: height)), ("FÜR NEUES", CGRect(x: 18, y: top + height + 12, width: width, height: height))]
+        // Drei kurze Zeilen: In schmalen Buchstaben würde der Staub unleserlich.
+        let top = safeAreaInsets.top + 18, height = bounds.height * 0.135, width = bounds.width - 36
+        return ["PLATZ", "FÜR", "NEUES"].enumerated().map { ($1, CGRect(x: 18, y: top + CGFloat($0) * (height + 14), width: width, height: height)) }
     }
 
     override func layoutSubviews() {
@@ -46,7 +47,7 @@ final class WelcomeView: UIView {
         button.bounds.size = CGSize(width: bounds.width, height: bar)
         button.center = CGPoint(x: bounds.midX, y: bounds.height - bar / 2)
         let width = min(bounds.width - 36, 440)
-        var y = phrase[1].rect.maxY + 30
+        var y = (phrase.last?.rect.maxY ?? 0) + 30
         for (label, space) in [(headline, 10.0), (detail, 0.0)] {
             let size = label.sizeThatFits(CGSize(width: width, height: 500))
             label.bounds.size = CGSize(width: width, height: size.height)

@@ -144,13 +144,14 @@ enum Duplicates {
         let mostBytes = Double(max(1, items.map(\.bytes).max() ?? 1))
         // Verglichen wird die Schärfe nur, wenn alle Fotos in derselben Größe vorlagen.
         let sides = Set(shots.map(\.side)), isComparable = sides.count == 1 && sides.first != 0
-        let sharpest = Double(shots.map(\.sharpness).max() ?? 0)
+        // Sind auf allen Fotos Gesichter, zählt deren Schärfe statt der des Hintergrunds.
+        let edges = shots.map { Double(shots.allSatisfy { $0.faceSharpness > 0 } ? $0.faceSharpness : $0.sharpness) }, sharpest = edges.max() ?? 0
         let mostFaces = Double(shots.map(\.faces).max() ?? 0), bestFaces = Double(shots.map(\.faceScore).max() ?? 0)
 
         var merits = items.indices.map { i -> Merit in
             var merit = Merit(item: items[i])
             merit.resolution = 0.28 * clamp(log2(pixels[i] / mostPixels), -3, 0)
-            if isComparable, sharpest > 0 { merit.sharpness = 0.30 * clamp(log2(max(1e-6, Double(shots[i].sharpness) / sharpest)), -3, 0) }
+            if isComparable, sharpest > 0 { merit.sharpness = 0.30 * clamp(log2(max(1e-6, edges[i] / sharpest)), -3, 0) }
             if mostFaces > 0 {
                 merit.faces = 1.5 * (Double(shots[i].faceScore) - bestFaces) - 0.5 * (mostFaces - Double(shots[i].faces)) / mostFaces
             }

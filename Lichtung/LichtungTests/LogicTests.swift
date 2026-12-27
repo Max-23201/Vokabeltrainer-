@@ -283,6 +283,8 @@ final class DuplicatesTests: XCTestCase {
         XCTAssertEqual(faces.0, 1)
         XCTAssertEqual(faces.1, .faces)
         XCTAssertEqual(best([Shot(sharpness: 9, side: 640, faces: 4, faceScore: 0.7), Shot(sharpness: 9, side: 640, faces: 3, faceScore: 0.75)]).0, 0, "Auf dem zweiten fehlt jemand")
+        // Verwackelte Leute vor scharfem Hintergrund verlieren.
+        XCTAssertEqual(best([Shot(sharpness: 12, side: 640, faces: 2, faceScore: 0.7, faceSharpness: 5), Shot(sharpness: 10, side: 640, faces: 2, faceScore: 0.7, faceSharpness: 11)]).0, 1)
         XCTAssertEqual(best([Shot(sharpness: 2, side: 160), Shot(sharpness: 9, side: 640)]).1, .equal, "Verschieden große Fassungen lassen sich nicht vergleichen")
         XCTAssertEqual(best([Shot(sharpness: .init(0), side: 640), Shot(sharpness: .init(0), side: 640)]).1, .equal)
     }
@@ -338,7 +340,7 @@ final class DuplicatesTests: XCTestCase {
             var print = try XCTUnwrap(Fingerprint(rgba: scene(i)))
             print.isSketched = i % 2 == 0
             if i % 3 == 0 { print.sketch = (0..<Fingerprint.sketchLength).map { Int8($0 - 50) } }
-            if i % 4 == 0 { print.shot = Shot(sharpness: 3.5, side: 640, faces: 2, faceScore: 0.7) }
+            if i % 4 == 0 { print.shot = Shot(sharpness: 3.5, side: 640, faces: 2, faceScore: 0.7, faceSharpness: 9.5) }
             all[String(format: "%08d-0000-0000-0000-000000000000", i)] = print
         }
         let data = FingerprintFile.encode(all)

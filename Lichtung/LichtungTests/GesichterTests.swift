@@ -13,14 +13,13 @@ final class GesichterTests: XCTestCase {
         let image = try XCTUnwrap(UIImage(contentsOfFile: path)), photo = try XCTUnwrap(ShotReader.upright(image, side: 1000))
         let size = CGSize(width: photo.width, height: photo.height), format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        // Augen zu: hautfarbene Balken über beide Augen
         let faces = ShotReader.faces(in: photo)
         report("Gesichter \(faces.count) \(faces)")
-        report("Bewertung \(FaceLook.summary(faces)), Schärfe \(ShotReader.sharpness(of: photo, side: 512))")
+        report("Bewertung \(FaceLook.summary(faces)), Schärfe \(ShotReader.sharpness(of: photo, side: 512)), im Gesicht \(ShotReader.faceSharpness(of: photo, faces))")
         let small = UIGraphicsImageRenderer(size: CGSize(width: 90, height: 90), format: format).image { _ in image.draw(in: CGRect(x: 0, y: 0, width: 90, height: 90)) }
         let blurred = UIGraphicsImageRenderer(size: size, format: format).image { _ in small.draw(in: CGRect(origin: .zero, size: size)) }
         let soft = try XCTUnwrap(blurred.cgImage), softFaces = ShotReader.faces(in: soft)
-        report("Unscharf: \(softFaces), \(FaceLook.summary(softFaces)), Schärfe \(ShotReader.sharpness(of: soft, side: 512))")
+        report("Unscharf: \(softFaces), \(FaceLook.summary(softFaces)), Schärfe \(ShotReader.sharpness(of: soft, side: 512)), im Gesicht \(ShotReader.faceSharpness(of: soft, softFaces))")
         let sketch = ShotReader.sketch(of: photo), other = ShotReader.sketch(of: soft)
         report("Motiv: \(sketch.count) Werte")
         if !sketch.isEmpty, !other.isEmpty {

@@ -25,8 +25,9 @@ enum ShotReader {
     static func shot(of asset: PHAsset) -> Shot {
         autoreleasepool {
             guard let image = image(of: asset, side: 1000, modes: [.highQualityFormat, .fastFormat]), let photo = upright(image, side: 1000) else { return Shot() }
-            let side = min(640, max(photo.width, photo.height)), people = FaceLook.summary(faces(in: photo))
-            return Shot(sharpness: sharpness(of: photo, side: side), side: UInt16(side), faces: UInt8(min(255, people.count)), faceScore: Float(people.score))
+            let side = min(640, max(photo.width, photo.height)), looks = faces(in: photo), people = FaceLook.summary(looks)
+            return Shot(sharpness: sharpness(of: photo, side: side), side: UInt16(side), faces: UInt8(min(255, people.count)), faceScore: Float(people.score),
+                        faceSharpness: people.count > 0 ? faceSharpness(of: photo, looks) : 0)
         }
     }
 
@@ -88,6 +89,20 @@ enum ShotReader {
         return strength.isFinite ? strength : 0
     }
 
+    /// Schärfe der größten Gesichter, nach ihrer Größe gewichtet
+    static func faceSharpness(of image: CGImage, _ looks: [FaceLook]) -> Float {
+        var sum = 0.0, weight = 0.0
+        for look in looks.prefix(4) where look.area > (looks.first?.area ?? 0) * 0.2 {
+            let frame = CGRect(x: look.frame.minX * CGFloat(image.width), y: (1 - look.frame.maxY) * CGFloat(image.height),
+                               width: look.frame.width * CGFloat(image.width), height: look.frame.height * CGFloat(image.height)).integral
+            guard frame.width >= 12, frame.height >= 12, let face = image.cropping(to: frame) else { continue }
+            // Immer dieselbe Größe: Sonst wirkte ein kleineres Gesicht schärfer.
+            sum += Double(sharpness(of: face, side: 128)) * look.area
+            weight += look.area
+        }
+        return weight > 0 ? Float(sum / weight) : 0
+    }
+
     // MARK: Motiv
 
     static func sketch(of image: CGImage) -> [Int8] {
@@ -132,6 +147,7 @@ enum ShotReader {
         return faces.map { face in
             var look = FaceLook()
             look.area = area(of: face)
+            look.frame = face.boundingBox
             look.yaw = face.yaw?.doubleValue ?? 0
             look.pitch = face.pitch?.doubleValue ?? 0
             if let value = nearest(to: face, in: quality.results)?.faceCaptureQuality { look.quality = Double(value) }
