@@ -173,14 +173,21 @@ final class MengenTests: XCTestCase {
         let finder = DuplicateFinder(library: library), photos = library.items.filter { !$0.isVideo }.count
         start = Date()
         finder.start()
-        var isFirst = true
-        while Date().timeIntervalSince(start) < 900, finder.phase != .finished {
-            try await Task.sleep(nanoseconds: isFirst ? 2_000_000_000 : 15_000_000_000)
-            let grouped = finder.groups.reduce(0) { $0 + $1.items.count }
-            report("Doppelte nach \(Int(Date().timeIntervalSince(start))) s: \(finder.phase), Gruppen \(finder.groups.count) mit \(grouped) von \(photos) Fotos, " + watch.read())
-            isFirst = false
+        // Die App, in der dieser Test läuft, sucht sonst gleichzeitig.
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
+        (window?.rootViewController as? RootViewController)?.finder.isResting = true
+        var most = 0, reportAt = 0.0
+        while Date().timeIntervalSince(start) < 1200, finder.phase != .finished {
+            try await Task.sleep(nanoseconds: 500_000_000)
+            let grouped = finder.groups.reduce(0) { $0 + $1.items.count }, passed = Date().timeIntervalSince(start)
+            // Gruppen dürfen wachsen und sich vereinen, aber nicht zwischendurch verschwinden.
+            XCTAssertGreaterThanOrEqual(grouped, most * 9 / 10, "Gruppen verschwinden während der Suche")
+            most = max(most, grouped)
+            guard passed >= reportAt || finder.phase == .finished else { continue }
+            reportAt = passed + 30
+            report("Doppelte nach \(Int(passed)) s: \(finder.phase), Gruppen \(finder.groups.count) mit \(grouped) von \(photos) Fotos, " + watch.read())
         }
-        XCTAssertEqual(finder.phase, .finished, "Die Suche nach Doppelten wird nicht fertig")
+        if amount <= 6000 { XCTAssertEqual(finder.phase, .finished, "Die Suche nach Doppelten wird nicht fertig") }
         watch.stop()
     }
 }

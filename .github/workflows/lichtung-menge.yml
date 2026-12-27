@@ -18,6 +18,7 @@ jobs:
       matrix:
         include:
           - { probe: viele, menge: 23000, code: neu, os: macos-15 }
+          - { probe: mittel, menge: 5000, code: neu, os: macos-15 }
     name: ${{ matrix.probe }} (${{ matrix.code }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 70

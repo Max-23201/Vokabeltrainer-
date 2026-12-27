@@ -17,7 +17,7 @@ final class RootViewController: UIViewController {
     private let library = PhotoLibrary()
     private let haptics = Haptics()
     private lazy var textures = TextureStore(library: library)
-    private lazy var finder = DuplicateFinder(library: library)
+    private(set) lazy var finder = DuplicateFinder(library: library)
 
     private let strata = StrataView()
     private let modes = ModeBar()

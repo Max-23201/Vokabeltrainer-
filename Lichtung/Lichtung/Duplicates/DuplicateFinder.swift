@@ -71,7 +71,8 @@ final class DuplicateFinder {
             return finish()
         }
         let near = Duplicates.neighbours(photos)
-        var position = 0, lastCompared = CACurrentMediaTime()
+        // Was von früher bekannt ist, erscheint sofort.
+        var position = 0, lastCompared = -Double.infinity, pause = 2.5
         while position < total {
             var part: [PhotoItem] = []
             while position < total, part.count < 48 {
@@ -94,8 +95,9 @@ final class DuplicateFinder {
             }
             phase = .searching(done: position, total: total)
             // Neue Gruppen erscheinen schon während der Suche.
-            if position >= total || CACurrentMediaTime() - lastCompared > 2.5 {
-                await compare(Array(photos.prefix(position)))
+            if position >= total || CACurrentMediaTime() - lastCompared > pause {
+                // Je mehr Fotos bekannt sind, desto länger dauert der Vergleich. Dann kommt er seltener.
+                pause = max(2.5, await compare(photos) * 8)
                 guard !Task.isCancelled else { return crashGuard.abandon("doppelte") }
                 lastCompared = CACurrentMediaTime()
             } else {
@@ -113,23 +115,25 @@ final class DuplicateFinder {
         arrange()
     }
 
-    /// Bildet Gruppen und bewertet alle Fotos darin.
-    private func compare(_ photos: [PhotoItem]) async {
-        let prints = store.prints
+    /// Bildet Gruppen aus allen schon untersuchten Fotos und bewertet sie. Liefert, wie lange das Vergleichen gedauert hat.
+    private func compare(_ photos: [PhotoItem]) async -> Double {
+        let prints = store.prints, start = CACurrentMediaTime()
         let found = await Task.detached(priority: .utility) { Duplicates.clusters(photos, prints: prints) }.value
-        guard !Task.isCancelled else { return }
+        let duration = CACurrentMediaTime() - start
+        guard !Task.isCancelled else { return duration }
         clusters = found
         arrange()
         let open = found.joined().filter { store.prints[$0.key]?.shot == nil }
         for start in stride(from: 0, to: open.count, by: 24) {
             let part = open[start..<min(start + 24, open.count)]
             let shots = await Self.inspect(part.map(\.id), in: library.index) { ShotReader.shot(of: $0) }
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return duration }
             for item in part { store.prints[item.key]?.shot = shots[item.id] ?? Shot() }
             store.save()
             arrange()
             await cool()
         }
+        return duration
     }
 
     /// Wird das iPhone warm, macht die Suche längere Pausen.
@@ -164,11 +168,12 @@ final class DuplicateFinder {
 
     // MARK: Gruppen
 
-    /// Baut die sichtbaren Gruppen neu auf. Eine Gruppe erscheint erst, wenn alle ihre Fotos bewertet sind.
+    /// Baut die sichtbaren Gruppen neu auf. Noch nicht bewertete Fotos fehlen darin zunächst.
+    /// So wachsen Gruppen während der Suche, statt zu verschwinden und wiederzukommen.
     func arrange() {
         groups = clusters.compactMap { cluster in
-            let items = cluster.filter { !gone.contains($0.key) && $0.verdict != .drop }
-            guard items.count > 1, items.allSatisfy({ store.prints[$0.key]?.shot != nil }), !library.ledger.areSeparate(items) else { return nil }
+            let items = cluster.filter { !gone.contains($0.key) && $0.verdict != .drop && store.prints[$0.key]?.shot != nil }
+            guard items.count > 1, !library.ledger.areSeparate(items) else { return nil }
             return Duplicates.group(items, prints: store.prints, choices: choices)
         }
         onChange?()
