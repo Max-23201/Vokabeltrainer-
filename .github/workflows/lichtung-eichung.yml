@@ -1,0 +1,29 @@
+name: Lichtung Eichung
+on:
+  push:
+    paths: ['.github/eichung/**', '.github/workflows/lichtung-eichung.yml']
+permissions:
+  contents: read
+jobs:
+  eichung:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Messen
+        run: |
+          mkdir -p /tmp/echt && cd /tmp/echt
+          for u in opencv/opencv/4.x/samples/data/{aloeL.jpg,aloeR.jpg,messi5.jpg,lena.jpg,fruits.jpg,baboon.jpg,home.jpg,butterfly.jpg,leuvenA.jpg,leuvenB.jpg,HappyFish.jpg,apple.jpg,orange.jpg,squirrel_cls.jpg,basketball1.png,basketball2.png,rubberwhale1.png,rubberwhale2.png,graf1.png,graf3.png} scikit-image/scikit-image/v0.22.0/skimage/data/{astronaut.png,chelsea.png,coffee.png,rocket.jpg}; do
+            curl -sSfLO "https://raw.githubusercontent.com/$u" || true
+          done
+          cd "$GITHUB_WORKSPACE"
+          swiftc -O .github/eichung/main.swift Lichtung/Lichtung/Duplicates/Fingerprint.swift Lichtung/Lichtung/Design/Spring.swift -o /tmp/eichung 2> bau.log || { grep error: bau.log | head -9 | sed 's/^/::error::/'; exit 1; }
+          for art in frei cpu; do
+            /tmp/eichung $art /tmp/echt/* Lichtung/Testmedien/fotos/*.jpg > $art.log 2>&1 || true
+            python3 - $art <<'PY'
+          import sys
+          z = [l.strip()[:1500] for l in open(sys.argv[1] + '.log', errors='replace')]
+          z = [l.replace('MESSUNG ', '') for l in z if l.startswith('MESSUNG') or 'rror' in l]
+          for i in range(0, len(z), 9): print(f'::notice title={sys.argv[1]}-{i // 9}::' + '%0A'.join(z[i:i + 9])[:3900])
+          PY
+          done
