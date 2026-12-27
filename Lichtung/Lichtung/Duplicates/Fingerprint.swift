@@ -74,14 +74,16 @@ struct Fingerprint: Equatable, Sendable {
     }
 
     /// Unterschied der Motive, 0 bis 2. `nil`, wenn eines davon nicht beschrieben ist.
-    func sketchDistance(to other: Fingerprint) -> Double? {
-        guard sketch.count == Self.sketchLength, other.sketch.count == Self.sketchLength else { return nil }
+    func sketchDistance(to other: Fingerprint) -> Double? { Self.distance(sketch, other.sketch) }
+
+    static func distance(_ a: [Int8], _ b: [Int8]) -> Double? {
+        guard a.count == sketchLength, b.count == sketchLength else { return nil }
         var dot = 0, own = 0, foreign = 0
-        for i in 0..<Self.sketchLength {
-            let a = Int(sketch[i]), b = Int(other.sketch[i])
-            dot += a * b
-            own += a * a
-            foreign += b * b
+        for i in 0..<sketchLength {
+            let x = Int(a[i]), y = Int(b[i])
+            dot += x * y
+            own += x * x
+            foreign += y * y
         }
         guard own > 0, foreign > 0 else { return nil }
         let cosine = Double(dot) / (Double(own) * Double(foreign)).squareRoot()
@@ -153,7 +155,7 @@ struct FaceLook {
         let facing = (1 - smooth(abs(yaw) / 0.9)) * (1 - 0.6 * smooth(abs(pitch) / 0.8))
         let open = eyeOpening.map { smooth(($0 - 0.10) / 0.16) } ?? 0.6
         let looking = gaze.map { 1 - smooth((abs($0) - 0.05) / 0.22) } ?? 0.6
-        return clamp(0.20 * clamp(quality) + 0.30 * facing + 0.35 * open + 0.15 * looking)
+        return clamp(0.30 * clamp(quality) + 0.25 * facing + 0.32 * open + 0.13 * looking)
     }
 
     /// Vermisst ein Auge anhand seines Umrisses. Die Lage des Kopfes spielt dabei keine Rolle.

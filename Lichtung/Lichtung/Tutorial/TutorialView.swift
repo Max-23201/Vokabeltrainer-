@@ -143,8 +143,9 @@ final class TutorialView: UIView {
         let blurred = UIGraphicsImageRenderer(size: size, format: format).image { context in
             context.cgContext.interpolationQuality = .high
             tiny.draw(in: CGRect(origin: .zero, size: size))
+            // Ohne `blendMode` ersetzt `fill` das Bild, statt es abzudunkeln.
             UIColor.black.withAlphaComponent(0.22).setFill()
-            context.fill(CGRect(origin: .zero, size: size))
+            context.fill(CGRect(origin: .zero, size: size), blendMode: .normal)
         }
         return [blurred, good]
     }

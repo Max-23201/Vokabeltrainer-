@@ -262,6 +262,19 @@ final class DuplicatesTests: XCTestCase {
         XCTAssertEqual(clusters([first, similar, same, dark, alsoDark]).map { Set($0) }, [[first, same]])
     }
 
+    func testGleicheBeschreibungAlleinMachtKeineSerie() {
+        var first = Fingerprint(rgba: scene(1))!, second = Fingerprint(rgba: scene(2))!, moved = Fingerprint(rgba: scene(1, shift: 0.12))!
+        XCTAssertGreaterThan(first.layoutDistance(to: second, ignoringExposure: true), 60)
+        let values = (0..<768).map { Float(sin(Double($0) * 1.7)) }, other = (0..<768).map { Float(cos(Double($0 * $0) * 0.3)) }
+        first.sketch = Fingerprint.sketch(of: values)
+        second.sketch = first.sketch
+        moved.sketch = Fingerprint.sketch(of: zip(values, other).map { $0 + 0.4 * $1 })
+        XCTAssertGreaterThan(Duplicates.closeness(first, second, seconds: 2), 1, "Fällt die Bildanalyse aus, gälte sonst alles als doppelt")
+        XCTAssertLessThan(Duplicates.closeness(first, moved, seconds: 30), 1, "Dieselbe Szene mit bewegter Kamera")
+        moved.sketch = Fingerprint.sketch(of: other)
+        XCTAssertGreaterThan(Duplicates.closeness(first, moved, seconds: 30), 1, "Ein anderes Motiv trotz ähnlicher Aufteilung")
+    }
+
     func testVieleVerschiedeneFotosErgebenKeineGruppe() {
         let start = date(2026, 5, 1)
         XCTAssertTrue(clusters((100..<400).map { add(start.addingTimeInterval(Double($0) * 20), scene($0)) }).isEmpty)

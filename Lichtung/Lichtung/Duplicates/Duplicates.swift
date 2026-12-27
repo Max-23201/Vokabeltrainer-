@@ -39,10 +39,13 @@ enum Duplicates {
     /// Bis 1 gilt ein Paar als dieselbe Szene.
     static func closeness(_ a: Fingerprint, _ b: Fingerprint, seconds: TimeInterval) -> Double {
         let isBurst = seconds <= 4
-        let layout = a.layoutDistance(to: b, ignoringExposure: true) / (isBurst ? 20 : 14)
+        let difference = a.layoutDistance(to: b, ignoringExposure: true), layout = difference / (isBurst ? 20 : 14)
         guard let motif = a.sketchDistance(to: b) else { return layout }
-        // Beide Verfahren zusammen: Die Beschreibung des Motivs erkennt eine Szene auch dann wieder, wenn sich die Kamera bewegt hat.
-        return min(motif / (isBurst ? 0.72 : 0.58), max(layout * 1.4, motif / 0.95))
+        // Die Beschreibung des Motivs erkennt eine Szene auch dann wieder, wenn sich die Kamera bewegt hat.
+        // Gemessen: dieselbe Szene meist unter 0,65, fremde Motive ab 1,05. Apfel und Orange vor gleichem Hintergrund liegen bei 0,5.
+        // Allein entscheidet das Motiv deshalb nie: Auch die Bildaufteilung muss ungefähr stimmen.
+        let byMotif = max(motif / (isBurst ? 0.72 : 0.58), difference / (isBurst ? 58 : 48))
+        return min(byMotif, max(layout * 1.4, motif / 0.95))
     }
 
     /// Dasselbe Foto, höchstens verkleinert oder neu gepackt, zum Beispiel aus einem Chat gesichert

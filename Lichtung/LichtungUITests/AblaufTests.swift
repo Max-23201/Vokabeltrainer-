@@ -306,7 +306,6 @@ final class AblaufTests: XCTestCase {
         snap("0-einfuehrung-2")
         middle.press(forDuration: 0.02, thenDragTo: middle.withOffset(CGVector(dx: 170, dy: 0)), withVelocity: .default, thenHoldForDuration: 0)
         waitFor(title, "Doppelte findet Lichtung.")
-        pause(1.2)
         snap("0-einfuehrung-3")
         pause(2)
         app.buttons["verstanden"].tap()

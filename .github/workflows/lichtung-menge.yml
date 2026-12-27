@@ -3,7 +3,7 @@ name: Lichtung mit riesiger Mediathek
 on:
   push:
     branches: ['claude/**']
-    paths: ['Lichtung/Lichtung/**', 'Lichtung/LichtungTests/MengenTests.swift', '.github/workflows/lichtung-menge.yml']
+    paths: ['Lichtung/LichtungTests/MengenTests.swift', '.github/workflows/lichtung-menge.yml']
 
 permissions:
   contents: write

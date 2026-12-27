@@ -15,7 +15,7 @@ enum ShotReader {
                   var print = Fingerprint(rgba: grid.rgba) else { return nil }
             if describes {
                 print.isSketched = true
-                if let small = upright(image, side: 300) { print.sketch = sketch(of: small) }
+                if knowsMotifs, let small = upright(image, side: 300) { print.sketch = sketch(of: small) }
             }
             return print
         }
@@ -104,6 +104,29 @@ enum ShotReader {
     }
 
     // MARK: Motiv
+
+    /// Ob iOS Motive wirklich unterscheidet. Im Simulator beschreibt es alle Bilder gleich: Dann gälte alles als doppelt.
+    private static let knowsMotifs: Bool = {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let frame = CGRect(x: 0, y: 0, width: 300, height: 300), renderer = UIGraphicsImageRenderer(size: frame.size, format: format)
+        let board = renderer.image { context in
+            UIColor.white.setFill()
+            context.fill(frame)
+            UIColor.black.setFill()
+            for i in 0..<100 where (i + i / 10) % 2 == 0 { context.fill(CGRect(x: i % 10 * 30, y: i / 10 * 30, width: 30, height: 30)) }
+        }
+        let evening = renderer.image { context in
+            UIColor.systemOrange.setFill()
+            context.fill(frame)
+            UIColor.systemBlue.setFill()
+            context.fill(CGRect(x: 0, y: 190, width: 300, height: 110))
+            UIColor.systemYellow.setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 90, y: 90, width: 120, height: 120))
+        }
+        guard let a = board.cgImage, let b = evening.cgImage, let distance = Fingerprint.distance(sketch(of: a), sketch(of: b)) else { return false }
+        return distance > 0.25
+    }()
 
     static func sketch(of image: CGImage) -> [Int8] {
         let request = VNGenerateImageFeaturePrintRequest()
