@@ -271,6 +271,24 @@ final class AblaufTests: XCTestCase {
         app.activate()
         pause(3)
         snap("a-danach")
+
+        // Auch die Liste der Doppelten und ein Vergleich müssen große Mengen aushalten.
+        app.buttons["modus-doppelte"].firstMatch.tap()
+        let compare = app.buttons["gruppe-0-vergleichen"].firstMatch
+        XCTAssertTrue(compare.waitForExistence(timeout: 90), "Keine Gruppe gefunden")
+        for _ in 0..<3 { app.swipeUp(velocity: .fast) }
+        pause(1)
+        snap("a-doppelte")
+        for _ in 0..<5 { app.swipeDown(velocity: .fast) }
+        pause(1)
+        compare.tap()
+        XCTAssertTrue(app.buttons["vergleich-zurueck"].firstMatch.waitForExistence(timeout: 30), "Der Vergleich öffnet sich nicht")
+        pause(2)
+        for _ in 0..<4 { app.swipeLeft(velocity: .fast) }
+        pause(1)
+        snap("a-vergleich")
+        app.buttons["vergleich-zurueck"].firstMatch.tap()
+        pause(1)
         XCTAssertEqual(app.state, .runningForeground, "Die App ist abgestürzt")
     }
 

@@ -13,7 +13,7 @@ final class MengenTests: XCTestCase {
         amount = Int(ProcessInfo.processInfo.environment["MENGE"] ?? "") ?? 0
         try XCTSkipIf(amount == 0, "Nur mit MENGE=…")
         guard PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized else { throw CocoaError(.fileReadNoPermission) }
-        executionTimeAllowance = amount > 1000 ? 1500 : 300
+        executionTimeAllowance = amount > 1000 ? 1500 : 600
     }
 
     private func report(_ text: String) { print("MESSUNG \(text)") }
@@ -167,14 +167,20 @@ final class MengenTests: XCTestCase {
             report("danach \(round * 15) s: Aktualisierungen \(updates), " + watch.read())
         }
 
-        // Doppelte suchen, solange die Zeit reicht
-        let finder = DuplicateFinder(library: library)
+        // Doppelte von null an suchen. Das Beenden der App durch die Tests davor zählt sonst als Absturz.
+        for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("abbruch-") { UserDefaults.standard.removeObject(forKey: key) }
+        try? FileManager.default.removeItem(at: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("fingerabdruecke.dat"))
+        let finder = DuplicateFinder(library: library), photos = library.items.filter { !$0.isVideo }.count
         start = Date()
         finder.start()
-        while Date().timeIntervalSince(start) < 600, finder.phase != .finished {
-            try await Task.sleep(nanoseconds: 20_000_000_000)
-            report("Doppelte nach \(Int(Date().timeIntervalSince(start))) s: \(finder.phase), Gruppen \(finder.groups.count), " + watch.read())
+        var isFirst = true
+        while Date().timeIntervalSince(start) < 900, finder.phase != .finished {
+            try await Task.sleep(nanoseconds: isFirst ? 2_000_000_000 : 15_000_000_000)
+            let grouped = finder.groups.reduce(0) { $0 + $1.items.count }
+            report("Doppelte nach \(Int(Date().timeIntervalSince(start))) s: \(finder.phase), Gruppen \(finder.groups.count) mit \(grouped) von \(photos) Fotos, " + watch.read())
+            isFirst = false
         }
+        XCTAssertEqual(finder.phase, .finished, "Die Suche nach Doppelten wird nicht fertig")
         watch.stop()
     }
 }
