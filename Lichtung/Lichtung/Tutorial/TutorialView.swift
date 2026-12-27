@@ -1,3 +1,4 @@
+import CoreImage
 import Metal
 import UIKit
 
@@ -133,21 +134,21 @@ final class TutorialView: UIView {
             }
         }
         let good = scene(size) { ModePicture.landscape(CGRect(x: 0, y: 0, width: 21, height: 28), in: $0) }
-        // Verwackelt: schief, winzig gezeichnet und wieder vergrößert
-        let tiny = scene(CGSize(width: 15, height: 20)) { context in
+        // Verwackelt: schief gehalten und die Kamera bewegt
+        let tilted = scene(CGSize(width: 450, height: 600)) { context in
+            Swatch(l: 0.80, c: 0.075, h: 232).uiColor.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 21, height: 28))
             context.translateBy(x: 10.5, y: 14)
-            context.rotate(by: 0.36)
+            context.rotate(by: -0.2)
             context.translateBy(x: -10.5, y: -14)
-            ModePicture.landscape(CGRect(x: -6, y: -8, width: 33, height: 40), in: context)
+            ModePicture.landscape(CGRect(x: -4, y: -2, width: 27, height: 31), in: context)
         }
-        let blurred = UIGraphicsImageRenderer(size: size, format: format).image { context in
-            context.cgContext.interpolationQuality = .high
-            tiny.draw(in: CGRect(origin: .zero, size: size))
-            // Ohne `blendMode` ersetzt `fill` das Bild, statt es abzudunkeln.
-            UIColor.black.withAlphaComponent(0.22).setFill()
-            context.fill(CGRect(origin: .zero, size: size), blendMode: .normal)
-        }
-        return [blurred, good]
+        guard let sharp = CIImage(image: tilted) else { return [good, good] }
+        let shaken = sharp.clampedToExtent()
+            .applyingFilter("CIMotionBlur", parameters: [kCIInputRadiusKey: 34, kCIInputAngleKey: 0.6])
+            .applyingFilter("CIColorControls", parameters: [kCIInputBrightnessKey: -0.10, kCIInputSaturationKey: 0.8])
+        guard let picture = CIContext().createCGImage(shaken, from: sharp.extent) else { return [good, good] }
+        return [UIImage(cgImage: picture), good]
     }
 
     // MARK: Ablauf

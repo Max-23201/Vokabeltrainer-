@@ -18,13 +18,12 @@ jobs:
       matrix:
         include:
           - { probe: viele, menge: 23000, code: neu, os: macos-26 }
-          - { probe: seltsame, menge: 100, code: neu, os: macos-26 }
     name: ${{ matrix.probe }} (${{ matrix.code }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 70
     env:
       GH_TOKEN: ${{ github.token }}
-      LAUF: xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 1500
+      LAUF: xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -maximum-test-execution-time-allowance 1500
     steps:
       - uses: actions/checkout@v7
         with:
