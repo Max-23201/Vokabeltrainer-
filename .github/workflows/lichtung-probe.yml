@@ -62,7 +62,7 @@ jobs:
         if: matrix.name == 'doppelte' && (success() || failure())
         run: |
           curl -sSfL -o /tmp/portrait.png https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png
-          TEST_RUNNER_BILD=/tmp/portrait.png xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build -destination "id=$UDID" -parallel-testing-enabled NO \
+          TEST_RUNNER_BILD=/tmp/portrait.png TEST_RUNNER_FOTOS="$PWD/Lichtung/Testmedien/fotos" xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build -destination "id=$UDID" -parallel-testing-enabled NO \
             -only-testing:LichtungTests/GesichterTests -resultBundlePath gesichter.xcresult > gesichter.log 2>&1 || true
       - name: Ergebnis
         if: always()
