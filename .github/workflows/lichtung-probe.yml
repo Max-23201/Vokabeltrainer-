@@ -58,6 +58,12 @@ jobs:
               -test-timeouts-enabled YES -default-test-execution-time-allowance 600 -only-testing:LichtungUITests/AblaufTests/$t -resultBundlePath $t.xcresult > $t.log 2>&1 || FEHLER=1
           done
           exit ${FEHLER:-0}
+      - name: Gesichter
+        if: matrix.name == 'doppelte' && (success() || failure())
+        run: |
+          curl -sSfL -o /tmp/portrait.png https://raw.githubusercontent.com/scikit-image/scikit-image/v0.22.0/skimage/data/astronaut.png
+          TEST_RUNNER_BILD=/tmp/portrait.png xcodebuild test-without-building -project Lichtung/Lichtung.xcodeproj -scheme Lichtung -derivedDataPath build -destination "id=$UDID" -parallel-testing-enabled NO \
+            -only-testing:LichtungTests/GesichterTests -resultBundlePath gesichter.xcresult > gesichter.log 2>&1 || true
       - name: Ergebnis
         if: always()
         run: |
@@ -72,7 +78,7 @@ jobs:
           jobs = []
           for r in sorted(glob.glob('*.xcresult')):
               t = r[:-9]
-              z = [l.strip()[-420:] for l in open(t + '.log', errors='replace') if re.search(r"Test [Cc]ase .*(passed|failed|skipped)|error:|Fatal error|crashed|Restarting", l) and 'ImageManager' not in l]
+              z = [l.strip()[-420:] for l in open(t + '.log', errors='replace') if re.search(r"MESSUNG|Test [Cc]ase .*(passed|failed|skipped)|error:|Fatal error|crashed|Restarting", l) and 'ImageManager' not in l]
               print(f'::notice title={t}::' + '%0A'.join(z)[:3800].replace('\r', ''))
               subprocess.run(f'xcrun xcresulttool export attachments --path {r} --output-path anhaenge-{t}', shell=True)
               if not os.path.exists(f'anhaenge-{t}/manifest.json'): continue

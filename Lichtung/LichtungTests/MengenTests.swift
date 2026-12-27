@@ -166,6 +166,15 @@ final class MengenTests: XCTestCase {
             try await Task.sleep(nanoseconds: 15_000_000_000)
             report("danach \(round * 15) s: Aktualisierungen \(updates), " + watch.read())
         }
+
+        // Doppelte suchen, solange die Zeit reicht
+        let finder = DuplicateFinder(library: library)
+        start = Date()
+        finder.start()
+        while Date().timeIntervalSince(start) < 600, finder.phase != .finished {
+            try await Task.sleep(nanoseconds: 20_000_000_000)
+            report("Doppelte nach \(Int(Date().timeIntervalSince(start))) s: \(finder.phase), Gruppen \(finder.groups.count), " + watch.read())
+        }
         watch.stop()
     }
 }
